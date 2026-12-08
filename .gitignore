@@ -1,0 +1,11 @@
+# What the dashboard found on this Mac: file paths, app names, its action log
+findings/
+actions.json
+measurements.json
+
+# Built from fanctl.c and sensors.c; the build command is at the top of each file
+fanctl
+sensors
+
+__pycache__/
+.DS_Store
