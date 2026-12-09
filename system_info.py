@@ -560,10 +560,13 @@ SHOT_Q = ('kMDItemIsScreenCapture == 1 || kMDItemFSName == "Screenshot*"cd || '
 def _files_job():
     try:
         areas = {"downloads": os.path.join(HOME, "Downloads"), "desktop": os.path.join(HOME, "Desktop")}
-        entries = []
+        entries, blocked = [], []
         for area, root in areas.items():
             try:
                 kids = [os.path.join(root, k) for k in os.listdir(root) if k not in (".DS_Store", ".localized")]
+            except PermissionError:  # macOS privacy (TCC) refused this folder to the app that started the server
+                kids = []
+                blocked.append(area)
             except OSError:
                 kids = []
             entries += [e for e in (_entry(k, area) for k in kids) if e]
@@ -586,7 +589,8 @@ def _files_job():
         data = {"downloads": [e for e in entries if e["area"] == "downloads"],
                 "desktop": [e for e in entries if e["area"] == "desktop"],
                 "screenshots": shot_entries,
-                "screenshot_location": loc.replace(HOME, "~", 1)}
+                "screenshot_location": loc.replace(HOME, "~", 1),
+                "blocked": blocked}
         allowed = {e["path"] for k in ("downloads", "desktop", "screenshots") for e in data[k] if e["can_trash"]}
         with _flock:
             FILES.update(data=data, at=time.time(), allowed=allowed)

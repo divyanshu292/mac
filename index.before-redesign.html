@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Cleanup</title>
+<style>
+:root{
+  color-scheme:light;
+  --win:#ffffff; --side:#f4f4f6; --card:#f5f5f7; --card-2:#fafafb; --hover:rgba(0,0,0,.045); --sel:rgba(0,0,0,.07);
+  --line:#e6e6eb; --line-2:rgba(0,0,0,.055);
+  --text:#1d1d1f; --text-2:#6e6e73; --text-3:#8e8e93; --text-4:#aeaeb2;
+  --blue:#007aff; --blue-d:#0066d6; --blue-t:rgba(0,122,255,.1);
+  --green:#34c759; --green-d:#1f8a3b; --green-t:rgba(52,199,89,.13);
+  --orange:#ff9500; --orange-d:#c25e00; --orange-t:rgba(255,149,0,.13);
+  --yellow:#ffcc00; --yellow-t:rgba(255,204,0,.17);
+  --red:#ff3b30; --red-d:#d70015; --red-t:rgba(255,59,48,.1);
+  --purple:#af52de; --purple-t:rgba(175,82,222,.12); --teal:#30b0c7; --teal-t:rgba(48,176,199,.13);
+  --indigo:#5856d6; --indigo-t:rgba(88,86,214,.11); --pink:#ff2d55; --pink-t:rgba(255,45,85,.1); --gray-t:rgba(142,142,147,.14);
+  --pill:#ececf0; --pill-h:#e2e2e7;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--win);color:var(--text)}
+body{font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(0,122,255,.2)}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mono{font-family:var(--mono)} .num{font-variant-numeric:tabular-nums} .t2{color:var(--text-2)} .t3{color:var(--text-3)}
+
+/* window */
+.win{display:grid;grid-template-columns:236px minmax(0,1fr);height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px 12px;overflow:auto;scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 8px 12px}
+.brand .m{width:24px;height:24px;border-radius:7px;background:linear-gradient(160deg,#5ac8fa,#007aff 70%);display:grid;place-items:center;color:#fff;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+.brand .m svg{width:13px;height:13px;stroke-width:2.2}
+.brand b{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.brand span{font-size:11px;color:var(--text-3);display:block;line-height:1.1;font-weight:500}
+.sec{font-size:11px;font-weight:600;color:var(--text-3);padding:13px 10px 4px}
+.nav a{display:flex;align-items:center;gap:10px;height:31px;padding:0 10px;border-radius:7px;color:var(--text);font-size:13px;transition:background .1s}
+.nav a svg.i{color:var(--text-2);width:18px;height:18px;stroke-width:1.7}
+.nav a.on svg.i{color:var(--text)}
+.nav a:hover{background:var(--hover)}
+.nav a.on{background:var(--sel);font-weight:560}
+.nav a .c{margin-left:auto;color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
+.nav a .c.hot{background:var(--orange);color:#fff;border-radius:9px;padding:0 6px;line-height:17px;font-size:11px;font-weight:600}
+.side-foot{margin-top:auto;padding:14px 8px 0}
+.mini{font-size:12px;color:var(--text-2)}
+.mini .row2{display:flex;justify-content:space-between;margin-bottom:6px}
+.mini b{color:var(--text);font-weight:600}
+.mini .live{display:flex;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px}
+.mini .live span{display:flex;align-items:center;gap:4px}
+.mini .live svg{width:14px;height:14px;color:var(--text-3)}
+.bar{height:5px;border-radius:5px;background:#e3e3e8;overflow:hidden;display:flex}
+.bar>i{display:block;height:100%;transition:width .5s var(--ease)}
+
+.main{display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden}
+.toolbar{display:flex;align-items:center;gap:10px;height:52px;padding:0 20px;border-bottom:1px solid var(--line);flex:none;background:rgba(255,255,255,.85);backdrop-filter:saturate(180%) blur(20px)}
+.toolbar .crumb{font-weight:650;font-size:13.5px;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolbar .crumb span{color:var(--text-3);font-weight:500}
+.search{position:relative;flex:0 1 300px;margin-left:auto}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-3);width:15px;height:15px}
+.search input{width:100%;height:30px;border-radius:8px;border:0;background:var(--pill);padding:0 12px 0 31px;font:inherit;color:var(--text);outline:none;transition:box-shadow .15s,background .15s}
+.search input:focus{box-shadow:0 0 0 3px rgba(0,122,255,.25);background:#fff}
+.status{font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.status .spin{width:12px;height:12px;border:1.6px solid #c7c7cc;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.prog{height:2px;flex:none;position:relative}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);transition:width .4s}
+.scroll{flex:1;overflow:auto;scroll-behavior:auto}
+.page{max-width:1100px;margin:0 auto;padding:30px 36px 120px}
+.page.enter{animation:enter .26s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 12px;border-radius:8px;background:var(--pill);color:var(--text);font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .1s,transform .06s}
+.btn:hover{background:var(--pill-h)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:15px;height:15px}
+.btn.blue{background:var(--blue);color:#fff;font-weight:550;box-shadow:0 1px 2px rgba(0,102,214,.3)} .btn.blue:hover{background:var(--blue-d)}
+.btn.red{background:var(--red);color:#fff;font-weight:550} .btn.red:hover{background:var(--red-d)}
+.btn.ghost{background:none} .btn.ghost:hover{background:var(--pill)}
+.btn.sm{height:24px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn.lg{height:32px;padding:0 16px;font-size:13px;border-radius:9px}
+.link{color:var(--blue);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:2px}
+.link:hover{text-decoration:underline}
+.ib{width:28px;height:28px;border-radius:7px;display:inline-grid;place-items:center;color:var(--text-3);transition:background .1s,color .1s}
+.ib:hover{background:var(--pill);color:var(--text)}
+.ib svg{width:16px;height:16px}
+.seg{display:inline-flex;background:var(--pill);border-radius:8px;padding:2px;gap:2px}
+.seg button{height:24px;padding:0 11px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text);display:inline-flex;align-items:center;gap:5px}
+.seg button .n{color:var(--text-3);font-variant-numeric:tabular-nums}
+.seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.06)}
+.seg button svg{width:15px;height:15px}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);cursor:pointer;user-select:none}
+input.cb{appearance:none;width:15px;height:15px;margin:0;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1px #c7c7cc;cursor:pointer;display:grid;place-items:center;flex:none;transition:background .1s}
+input.cb:checked{background:var(--blue);box-shadow:none}
+input.cb:checked::after{content:"";width:7px;height:4px;border:1.8px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(.5px,-1px)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cf{height:26px;padding:0 11px;border-radius:13px;background:var(--pill);font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:background .1s}
+.cf:hover{background:var(--pill-h)}
+.cf .n{color:var(--text-3);font-variant-numeric:tabular-nums}
+.cf.on{background:#1d1d1f;color:#fff} .cf.on .n{color:rgba(255,255,255,.6)}
+.cf svg{width:14px;height:14px}
+
+/* typography + sections */
+.hero{margin-bottom:22px}
+.hero h1{font-size:27px;font-weight:700;letter-spacing:-.028em;margin:0;line-height:1.15}
+.hero p{margin:5px 0 0;color:var(--text-2);font-size:13px}
+.hero .row{display:flex;align-items:flex-end;gap:10px}
+.hero .row .sp{flex:1}
+.sh{display:flex;align-items:baseline;gap:8px;margin:30px 0 12px}
+.sh h3{font-size:15px;font-weight:650;margin:0;letter-spacing:-.012em}
+.sh span{color:var(--text-3);font-size:12.5px}
+.sh .sp{flex:1}
+
+/* panels, cards, tiles */
+.panel{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.panel.pad{padding:16px 18px;overflow:visible}
+.ph{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13.5px;margin-bottom:14px;letter-spacing:-.01em}
+.ph>svg{color:var(--text-3);width:18px;height:18px}
+.ph .sp{flex:1}
+.ph .t3{font-weight:400;font-size:12px;letter-spacing:0}
+.ph2{font-size:12px;font-weight:600;color:var(--text-2);margin:16px 0 6px;display:flex;align-items:center;gap:6px}
+.card{background:var(--card);border-radius:14px;padding:16px 18px;border:1px solid var(--line-2);position:relative}
+a.card{display:block;transition:background .12s,transform .12s}
+a.card:hover{background:#eeeef1}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.big{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.big small{font-size:14px;font-weight:500;color:var(--text-3);letter-spacing:0;margin-left:3px}
+.card .tt{font-weight:650;margin-top:6px;font-size:13px}
+.card .dd{color:var(--text-2);font-size:12px;margin-top:1px}
+.card .ft{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:12px;color:var(--text-2)}
+.card .corner{position:absolute;top:14px;right:14px;color:var(--text-3)}
+.card .corner svg{width:21px;height:21px;stroke-width:1.6}
+.tile{background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:13px 16px 0;display:flex;flex-direction:column;min-height:132px;overflow:hidden;position:relative;transition:background .12s}
+a.tile:hover{background:#eeeef1}
+.tile .lb{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.tile .lb svg{width:16px;height:16px}
+.tile .lb .r{margin-left:auto;font-weight:500;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+.tile .val{font-size:27px;font-weight:700;letter-spacing:-.03em;margin-top:7px;line-height:1.05}
+.tile .val small{font-size:13px;font-weight:500;color:var(--text-3);margin-left:2px;letter-spacing:0}
+.tile .sub{font-size:11.5px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .spark{display:block;position:relative;width:calc(100% + 32px);margin:auto -16px 0;height:50px;flex:none}
+.spark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spark .dot{width:8px;height:8px}
+.g31{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:12px}
+.g31 .col2{display:grid;gap:12px;grid-template-rows:1fr 1fr}
+.g31 .col2 .tile{min-height:0}
+.tile .foot{margin-top:auto;padding:12px 0 15px}
+.mcard .hd{display:flex;align-items:center;gap:7px;font-weight:650;font-size:13.5px}
+.mcard .hd svg{color:var(--text-3)}
+.mcard .hd .v{margin-left:auto;font-size:20px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mcard .hd .v small{font-size:12px;color:var(--text-3);font-weight:500;margin-left:2px}
+.mcard .sub{font-size:12px;color:var(--text-2);margin-top:2px}
+.mcard .bar{height:8px;margin-top:14px}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin-top:12px;font-size:12px}
+.legend .k{display:flex;align-items:center;gap:6px;color:var(--text-2)}
+.legend .k i{width:9px;height:9px;border-radius:3px;display:block}
+.legend .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:11.5px;color:var(--text-3);margin-top:14px;line-height:1.45}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:12.5px}
+.kv>span{color:var(--text-2)} .kv>b{font-weight:560;text-align:right;font-variant-numeric:tabular-nums}
+.meter{display:grid;grid-template-columns:minmax(120px,150px) minmax(0,1fr) 92px;gap:12px;align-items:center;padding:6px 0;font-size:12.5px}
+.meter>span{display:flex;align-items:center;gap:6px;color:var(--text)}
+.meter>span svg{width:16px;height:16px;color:var(--text-3)}
+.meter .bar{height:6px}
+.meter>b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.meter>b small{color:var(--text-3);font-weight:400;font-size:11.5px}
+.cores{display:flex;gap:14px}
+.cg .bars{display:flex;gap:3px;height:62px}
+.cg .bars i{flex:1;background:#f0f0f3;border-radius:4px 4px 0 0;box-shadow:inset 0 -1px 0 #d1d1d6;position:relative;overflow:hidden;min-width:10px}
+.cg .bars i b{position:absolute;left:0;right:0;bottom:0;border-radius:4px 4px 0 0;transition:height .6s var(--ease)}
+.cg .cl{font-size:11.5px;color:var(--text-2);margin-top:7px;display:flex;justify-content:space-between;gap:8px}
+.cg .cl b{font-variant-numeric:tabular-nums;color:var(--text)}
+.chk-row{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
+.chk-row:last-child{border-bottom:0;padding-bottom:2px}
+.chk-row .si{width:20px;height:20px;flex:none}
+.chk-row .bd{flex:1;min-width:0} .chk-row .bd b{font-weight:600;display:block} .chk-row .bd span{color:var(--text-2);font-size:12px}
+.ev{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:12.5px}
+.ev .d{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ev .d svg{width:14px;height:14px}
+.ev .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .ev .w span{color:var(--text-3)}
+.ev time{color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sk{background:linear-gradient(90deg,#f1f1f4 30%,#e7e7eb 50%,#f1f1f4 70%);background-size:300% 100%;animation:sk 1.3s ease-in-out infinite;border-radius:14px}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+
+/* charts */
+.lc{display:grid;grid-template-columns:44px minmax(0,1fr) 58px;grid-template-rows:var(--h,150px) 20px;column-gap:10px}
+.lc-y,.lc-end{position:relative}
+.lc-y span{position:absolute;right:0;transform:translateY(-50%);font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lc-end span{position:absolute;left:0;transform:translateY(-50%);font-size:11.5px;font-weight:650;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lc-plot{position:relative;cursor:crosshair;touch-action:none}
+.lc-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.lc-plot .gl{position:absolute;left:0;right:0;height:1px;margin-top:-.5px;background:#ededf1;pointer-events:none}
+.lc-plot .gl.base{background:#d1d1d6}
+.lc-x{grid-column:2;display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);padding-top:6px;font-variant-numeric:tabular-nums}
+.lc-empty{display:grid;place-items:center;color:var(--text-3);font-size:12px;background:var(--card-2);border-radius:10px}
+.dot{position:absolute;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff;pointer-events:none}
+.dot.hv{display:none}
+.xh{position:absolute;top:0;bottom:0;width:1px;background:#c7c7cc;pointer-events:none;display:none}
+.ctip{position:fixed;z-index:70;pointer-events:none;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px -10px rgba(0,0,0,.28);padding:8px 11px;font-size:12px;min-width:130px;display:none}
+.ctip .h{color:var(--text-3);font-size:11px;margin-bottom:3px;white-space:nowrap}
+.ctip .r{display:flex;align-items:center;gap:8px;line-height:1.65;white-space:nowrap}
+.ctip .r i{width:12px;height:2px;border-radius:1px;display:block;flex:none}
+.ctip .r b{font-weight:650;font-variant-numeric:tabular-nums}
+.ctip .r span{color:var(--text-2)}
+.chart .chd{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.chart .chd .lbl{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.chart .chd .lbl svg{width:16px;height:16px}
+.chart .chd .val{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:4px}
+.chart .chd .val small{font-size:13px;font-weight:500;color:var(--text-3);margin-left:2px;letter-spacing:0}
+.chart .chd .val .sub2{font-size:12px;font-weight:500;color:var(--text-3);letter-spacing:0;margin-left:8px}
+.lgd{display:flex;gap:14px;font-size:12px;color:var(--text-2);margin-left:auto;padding-top:2px}
+.lgd span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lgd i{width:14px;height:2px;border-radius:1px;display:block}
+.lgd i.sq{width:9px;height:9px;border-radius:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cc{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:var(--h,140px) 20px;column-gap:10px}
+.cc-y{position:relative}
+.cc-y span{position:absolute;right:0;transform:translateY(50%);font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.cc-plot{position:relative;display:flex;align-items:stretch;gap:2px}
+.cc-plot .gl{position:absolute;left:0;right:0;height:1px;background:#ededf1;pointer-events:none}
+.cc-plot .gl.base{background:#d1d1d6}
+.cc-plot .col{flex:1;position:relative;display:flex;justify-content:center;align-items:flex-end;cursor:default}
+.cc-plot .col b{width:min(24px,72%);border-radius:4px 4px 0 0;display:block;position:relative;transition:filter .12s}
+.cc-plot .col:hover b{filter:brightness(1.15) saturate(1.05)}
+.cc-plot .col em{position:absolute;left:50%;top:0;transform:translate(-50%,-100%);font-style:normal;font-size:11px;font-weight:650;color:var(--text);padding-bottom:3px;white-space:nowrap}
+.cc-x{grid-column:2;display:flex;gap:2px;font-size:10.5px;color:var(--text-3);padding-top:6px}
+.cc-x span{flex:1;text-align:center;white-space:nowrap;overflow:visible}
+.segbar{display:flex;gap:2px;height:10px}
+.segbar i{display:block;height:100%;border-radius:2px;min-width:2px;transition:width .5s var(--ease)}
+.segbar i:first-child{border-radius:5px 2px 2px 5px} .segbar i:last-child{border-radius:2px 5px 5px 2px} .segbar i:only-child{border-radius:5px}
+.segbar.tall{height:28px}
+.segbar.tall i{border-radius:4px;font-style:normal;display:flex;align-items:center;padding-left:7px;font-size:11px;font-weight:650;color:#fff;overflow:hidden;white-space:nowrap}
+.segbar i:hover{filter:brightness(1.1)}
+
+/* more pages */
+.spin{display:inline-block;width:11px;height:11px;border:1.6px solid #c7c7cc;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px;margin-right:2px}
+.icn.sm{width:24px;height:24px;border-radius:6px} .icn.sm svg{width:14px;height:14px}
+.hbars{display:flex;flex-direction:column;gap:9px}
+.hb{display:grid;grid-template-columns:24px minmax(80px,150px) minmax(0,1fr) 46px;align-items:center;gap:10px;font-size:12.5px;cursor:default}
+.hb.hb2{grid-template-columns:24px minmax(80px,140px) minmax(0,1fr) 92px}
+.hb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .tr{height:10px;display:flex;gap:2px}
+.hb .tr i{display:block;height:100%;background:#257de0;border-radius:0 4px 4px 0;min-width:3px}
+.hb .tr.st i:first-child:not(:last-child){border-radius:0}
+.hb>b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:12px;line-height:1.35}
+.hb2>b{font-size:11.5px}
+.mbar{display:block;height:8px} .mbar i{display:block;height:100%;background:#257de0;border-radius:0 4px 4px 0;min-width:2px}
+.fanctl{display:flex;align-items:center;gap:12px;margin-top:14px;padding:11px 12px;border-radius:12px;background:var(--card)}
+.fanctl .fi{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--text-2);flex:none;box-shadow:0 0 0 1px var(--line)}
+.fanctl .fi svg{width:19px;height:19px}
+.fanctl .fi.on svg{animation:spin 1.6s linear infinite}
+.fanctl .fl{flex:1;min-width:0} .fanctl .fl b{display:block;font-size:12.5px;font-weight:600} .fanctl .fl span{font-size:11.5px;color:var(--text-2)}
+.fanctl .seg button{padding:0 10px}
+.dupg{margin-bottom:10px}
+.dupg .dh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dupg .dh .bd{flex:1;min-width:0} .dupg .dh .bd b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dupg .dh .bd span{font-size:12px;color:var(--text-2)}
+.dupg .dh .w{font-weight:650;font-variant-numeric:tabular-nums;margin-right:4px}
+.dupg .dr{display:grid;grid-template-columns:52px minmax(0,1fr) 110px 170px;gap:10px;align-items:center;padding:6px 16px;font-size:12.5px;border-bottom:1px solid var(--line-2)}
+.dupg .dr:last-child{border-bottom:0} .dupg .dr:hover{background:#fafafb}
+.dupg .dr .pth{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dupg .dr .ac{display:flex;gap:4px;justify-content:flex-end;align-items:center}
+.dupg .dr .ac>*{opacity:0;transition:opacity .1s} .dupg .dr:hover .ac>*{opacity:1}
+.pv-back{position:fixed;inset:0;background:rgba(0,0,0,.34);display:flex;align-items:center;justify-content:center;z-index:60;animation:fd .14s;padding:4vh 4vw}
+.pv{width:min(1100px,100%);height:min(86vh,900px);background:#fff;border-radius:16px;box-shadow:0 30px 80px -16px rgba(0,0,0,.45),0 0 0 .5px rgba(0,0,0,.12);display:flex;flex-direction:column;overflow:hidden;animation:pp .2s var(--ease)}
+.pv-h{display:flex;align-items:center;gap:8px;padding:11px 12px 11px 18px;border-bottom:1px solid var(--line)}
+.pv-h .t{flex:1;min-width:0} .pv-h .t b{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pv-h .t span{font-size:11.5px;color:var(--text-3)}
+.pv-b{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f5f5f7;overflow:auto}
+.pv-b img,.pv-b video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.pv-b iframe{width:100%;height:100%;border:0;background:#fff}
+.pv-b.text{align-items:stretch;justify-content:stretch;background:#fff}
+.pv-text{margin:0;padding:16px 20px;font:12px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;width:100%;color:var(--text)}
+.pv-audio{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--text-3)} .pv-audio svg{width:52px;height:52px}
+[data-preview]{cursor:zoom-in}
+/* homebrew */
+.bt .bnm{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+.bt .bnm .icn.sm{width:26px;height:26px;border-radius:7px;flex:none} .bt .bnm .icn.sm svg{width:14px;height:14px}
+.bt .bnm .tx{min-width:0;display:flex;flex-direction:column} .bt .bnm .tx b{font-weight:600;white-space:nowrap}
+.bt .bnm .tx>span{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.bt .ib[disabled]{opacity:.35;cursor:default}
+.bt .bnm:hover .tx b{color:var(--blue-d)}
+.bt .bwhy{display:flex;flex-direction:column;max-width:210px} .bt .bwhy span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .bt .bwhy span+span{font-size:11.5px;color:var(--text-3)}
+@media (max-width:1180px){ .bt .bnm .tx>span{max-width:210px} }
+@media (max-width:980px){ .bw-meta{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.bt .bq{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end} .bt .bq .q{display:inline-flex;gap:4px;align-items:center}
+.opb{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-bottom:16px} .opb .bd{flex:1;min-width:0} .opb .bd>b{display:block;font-weight:600} .opb .bd>span{font-size:12px}
+.opb .si{width:20px;height:20px;flex:none}
+.oplog{font:11px/1.5 var(--mono);background:var(--card);border-radius:8px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;word-break:break-word;color:var(--text-2);overflow:auto}
+.pv.bwin{width:min(820px,100%)}
+.bw-b{flex:1;min-height:0;overflow:auto;padding:18px 22px 26px}
+.bw-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bw-meta div{background:var(--card);border-radius:10px;padding:8px 11px;min-width:0} .bw-meta span{display:block;font-size:11px;color:var(--text-3)}
+.bw-meta b{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bw-cav{margin-top:12px;font-size:12px} .bw-cav summary{cursor:pointer;color:var(--text-2)} .bw-cav pre{font:11px/1.5 var(--mono);background:var(--card);border-radius:8px;padding:8px 10px;white-space:pre-wrap;margin:6px 0 0}
+.bw-sh{display:flex;align-items:baseline;gap:10px;margin:22px 0 4px} .bw-sh h3{font-size:14px;font-weight:650;margin:0} .bw-sh span{font-size:11.5px}
+.rel{border-top:1px solid var(--line-2)} .rel:first-of-type{border-top:0}
+.rel summary{display:flex;align-items:center;gap:4px;padding:11px 0;cursor:pointer;list-style:none;font-size:13px} .rel summary::-webkit-details-marker{display:none}
+.rel summary::before{content:"";width:6px;height:6px;border-right:1.6px solid var(--text-3);border-bottom:1.6px solid var(--text-3);transform:rotate(-45deg);margin-right:8px;transition:transform .15s}
+.rel[open] summary::before{transform:rotate(45deg)} .rel summary .sp{flex:1} .rel summary .ib{width:24px;height:24px}
+.md{font-size:12.5px;line-height:1.55;color:var(--text);padding:0 0 14px 14px;overflow-wrap:anywhere}
+.md p{margin:4px 0} .md h5{font-size:12.5px;font-weight:650;margin:12px 0 4px} .md ul{margin:4px 0;padding-left:18px} .md li{margin:2px 0}
+.md code{font:11.5px var(--mono);background:var(--card);padding:1px 4px;border-radius:4px} .md u{text-decoration-color:var(--text-4)}
+.md pre{font:11px/1.5 var(--mono);background:var(--card);border-radius:8px;padding:8px 10px;white-space:pre-wrap;margin:6px 0}
+
+/* checkup */
+.ck-head{display:flex;gap:14px;align-items:flex-start;padding:18px 20px 16px}
+.ck-head .ic{width:42px;height:42px;border-radius:11px;background:var(--blue-t);color:var(--blue);display:grid;place-items:center;flex:none}
+.ck-head .ic svg{width:22px;height:22px}
+.ck-head h2{font-size:15px;margin:0 0 2px;font-weight:650;letter-spacing:-.01em}
+.ck-head p{margin:0;color:var(--text-2);font-size:12.5px}
+.ck-head .sp{flex:1}
+.ring{display:flex;align-items:center;gap:10px}
+.ring svg{width:54px;height:54px}
+.ring .lb{font-size:11px;color:var(--text-3);line-height:1.3}
+.ring .lb b{display:block;color:var(--text);font-size:13px}
+.ck-sub{display:flex;align-items:center;gap:8px;padding:8px 20px;font-weight:600;font-size:12.5px;background:var(--card-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pillc{background:var(--pill);border-radius:10px;padding:0 7px;font-size:11px;color:var(--text-2);font-weight:600;line-height:17px;font-variant-numeric:tabular-nums}
+.att{display:flex;gap:12px;padding:13px 20px;border-bottom:1px solid var(--line);align-items:flex-start;transition:background .1s}
+.att:hover{background:#fbfbfc}
+.att:last-child{border-bottom:0}
+.att .si{width:20px;height:20px;flex:none;margin-top:1px}
+.att .bd{flex:1;min-width:0}
+.att .bd b{font-weight:600}
+.att .bd p{margin:2px 0 0;color:var(--text-2);font-size:12.5px}
+.att .btn{flex:none}
+.tag{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:5px;font-size:10.5px;font-weight:600;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.safe{background:var(--green-t);color:var(--green-d)} .tag.review{background:var(--yellow-t);color:#946200}
+.tag.caution,.tag.imp{background:var(--orange-t);color:var(--orange-d)} .tag.gray{background:var(--gray-t);color:var(--text-2)}
+.tag.blue{background:var(--blue-t);color:var(--blue-d)} .tag.green{background:var(--green-t);color:var(--green-d)}
+.ck-foot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line);background:var(--card-2)}
+.ck-foot span{flex:1;color:var(--text-3);font-size:12px}
+
+/* lists */
+.ctrl{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ctrl .sp{flex:1}
+.row{display:grid;grid-template-columns:18px 38px minmax(0,1fr) 92px auto;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);transition:background .1s}
+.row:last-child{border-bottom:0}
+.row:hover{background:#fafafb}
+.row.sel{background:rgba(0,122,255,.06)}
+.row .ti{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .ds{color:var(--text-2);font-size:12px;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .pt{font-family:var(--mono);font-size:10.5px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.row .sz{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.row .sz span{display:block;font-size:11px;font-weight:400;color:var(--text-3)}
+.row .ac{display:flex;align-items:center;gap:2px;justify-content:flex-end;min-width:150px}
+.row .ac .ib{opacity:0;transition:opacity .1s}
+.row:hover .ac .ib{opacity:1}
+.row.done .ti,.row.done .sz{color:var(--text-3)}
+.done-l{display:inline-flex;align-items:center;gap:4px;color:var(--green-d);font-size:12px;font-weight:550;margin-right:6px;white-space:nowrap}
+.done-l svg{width:13px;height:13px;stroke-width:2.4}
+.icn{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;flex:none}
+.icn svg{width:19px;height:19px}
+.icn img{width:100%;height:100%;display:block}
+.icn.img{background:none}
+.icn.img>.icn{width:100%;height:100%}
+.i-purple{background:var(--purple-t);color:var(--purple)} .i-blue{background:var(--blue-t);color:var(--blue)} .i-indigo{background:var(--indigo-t);color:var(--indigo)}
+.i-orange{background:var(--orange-t);color:var(--orange-d)} .i-teal{background:var(--teal-t);color:#1f8597} .i-green{background:var(--green-t);color:var(--green-d)}
+.i-yellow{background:var(--yellow-t);color:#946200} .i-red{background:var(--red-t);color:var(--red-d)} .i-gray{background:var(--gray-t);color:var(--text-2)} .i-pink{background:var(--pink-t);color:var(--pink)}
+.empty{padding:44px 20px;text-align:center;color:var(--text-3);font-size:12.5px}
+.empty b{display:block;color:var(--text);font-size:14px;margin-bottom:3px;font-weight:600}
+.empty .ok{width:38px;height:38px;border-radius:50%;background:var(--green-t);color:var(--green-d);display:grid;place-items:center;margin:0 auto 10px}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);transition:background .1s}
+.li:hover{background:#fafafb}
+.li:last-child{border-bottom:0}
+.li .bd{flex:1;min-width:0}
+.li .bd b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .bd span:not(.tag){display:block;color:var(--text-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.li .ib{opacity:0} .li:hover .ib{opacity:1}
+
+/* files */
+.ov{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
+.ovst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.ovst div{background:var(--card);border-radius:10px;padding:9px 11px}
+.ovst b{display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ovst span{font-size:11.5px;color:var(--text-2)}
+.agebar{display:flex;height:10px;gap:2px;margin-top:16px}
+.agebar i{display:block;height:100%;border-radius:2px;min-width:3px;transition:width .5s var(--ease)}
+.agebar i:first-child{border-radius:5px 2px 2px 5px}.agebar i:last-child{border-radius:2px 5px 5px 2px}.agebar i:only-child{border-radius:5px}
+.agebar i:hover{filter:brightness(1.12)}
+.agelg{display:grid;grid-template-columns:1fr auto auto;gap:2px 14px;margin-top:12px;font-size:12px}
+.agelg button{display:contents}
+.agelg .k{display:flex;align-items:center;gap:7px;color:var(--text-2);padding:3px 6px;margin-left:-6px;border-radius:6px}
+.agelg button:hover .k{color:var(--text)}
+.agelg .k i{width:8px;height:8px;border-radius:3px;display:block}
+.agelg .on .k{color:var(--text);font-weight:600}
+.agelg .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;padding:3px 0}
+.agelg .s{text-align:right;color:var(--text-3);font-variant-numeric:tabular-nums;padding:3px 0;min-width:60px}
+.srcs{display:flex;flex-direction:column;gap:9px}
+.srcs .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:12px}
+.srcs .it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srcs .it b{font-weight:600;font-variant-numeric:tabular-nums}
+.srcs .bar{grid-column:1/-1;height:4px}
+.frow{display:grid;grid-template-columns:18px 42px minmax(0,1fr) 84px 150px;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);transition:background .1s}
+.frow:last-child{border-bottom:0}
+.frow:hover{background:#fafafb} .frow.sel{background:rgba(0,122,255,.06)}
+.frow .ti{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .ds{font-size:11.5px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.frow .ds em{font-style:normal;color:var(--orange-d)}
+.frow .sz{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px}
+.frow .ac{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+.frow .ac>*{opacity:0;transition:opacity .1s} .frow:hover .ac>*,.frow.sel .ac>*{opacity:1}
+.thumb{width:42px;height:42px;border-radius:9px;overflow:hidden;display:grid;place-items:center;flex:none}
+.thumb.pic{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1);background:var(--card)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb svg{width:20px;height:20px}
+.grp{padding:7px 16px;font-size:11.5px;font-weight:650;color:var(--text);background:rgba(250,250,251,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:1}
+.grp i{width:8px;height:8px;border-radius:3px;display:block}
+.grp span{color:var(--text-3);font-weight:500}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px}
+.shot{border-radius:12px;background:#fff;border:1px solid var(--line);overflow:hidden;position:relative;transition:box-shadow .15s,border-color .15s,transform .15s}
+.shot:hover{box-shadow:0 8px 22px -8px rgba(0,0,0,.22);transform:translateY(-1px)}
+.shot.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,122,255,.22)}
+.shot .im{aspect-ratio:16/10;background:var(--card);display:grid;place-items:center;overflow:hidden;color:var(--text-4)}
+.shot .im img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .cb{position:absolute;top:8px;left:8px;box-shadow:0 0 0 1px rgba(0,0,0,.22),0 1px 3px rgba(0,0,0,.2);opacity:0;transition:opacity .1s}
+.shot:hover .cb,.shot .cb:checked{opacity:1}
+.shot .cap{padding:8px 10px 9px;border-top:1px solid var(--line-2)}
+.shot .cap b{display:block;font-size:12px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot .cap span{font-size:11px;color:var(--text-3)}
+.shot .tools{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity .1s}
+.shot:hover .tools{opacity:1}
+.shot .tools button{width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.94);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.shot .tools svg{width:15px;height:15px}
+.gh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:650;margin:22px 0 10px}
+.gh i{width:8px;height:8px;border-radius:3px;display:block}
+.gh span{color:var(--text-3);font-weight:500}
+
+/* table */
+table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tb th{text-align:left;font-weight:500;color:var(--text-2);font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--line);user-select:none;white-space:nowrap;background:#fff;position:sticky;top:0}
+table.tb th[data-s]{cursor:pointer}
+table.tb th:first-child,table.tb td:first-child{padding-left:16px}
+table.tb th:last-child,table.tb td:last-child{padding-right:16px}
+table.tb th.r,table.tb td.r{text-align:right}
+table.tb td{padding:6px 10px;white-space:nowrap}
+table.tb tbody tr:nth-child(even) td{background:#f9f9fb}
+table.tb tbody tr:hover td{background:rgba(0,122,255,.06)}
+table.tb td.cmd{font-family:var(--mono);font-size:11px;color:var(--text-3);max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.panel.tbl{overflow-x:auto}
+table.tb .nm{display:flex;align-items:center;gap:8px;font-weight:500}
+table.tb .nm .icn{width:20px;height:20px;border-radius:5px}
+table.tb .nm .icn svg{width:12px;height:12px}
+table.tb tr .q{opacity:0} table.tb tr:hover .q{opacity:1}
+table.tb .port{font-family:var(--mono);font-weight:600;font-size:12px}
+.arr{color:var(--blue)}
+
+/* bars list */
+.bl{display:flex;flex-direction:column;gap:11px}
+.bl .it .top{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;margin-bottom:5px}
+.bl .it .top span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl .it .top b{font-weight:600;font-variant-numeric:tabular-nums}
+.bl .bar{height:8px;border-radius:0 4px 4px 0;background:#f0f0f3}
+.bl .bar>i{border-radius:0 4px 4px 0}
+
+/* floating capsule, sheet, toast */
+.capsule{position:fixed;left:calc(50% + 118px);bottom:22px;transform:translate(-50%,calc(100% + 40px));visibility:hidden;transition:transform .28s var(--ease),visibility 0s .28s;
+  display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.9);backdrop-filter:saturate(180%) blur(20px);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px;
+  box-shadow:0 12px 34px -8px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.06);z-index:30;font-size:13px;white-space:nowrap}
+.capsule.show{transform:translate(-50%,0);visibility:visible;transition:transform .28s var(--ease)}
+.capsule .btn{border-radius:999px}
+.sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.2);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50;animation:fd .14s}
+@keyframes fd{from{opacity:0}}
+.sheet{width:460px;max-width:calc(100% - 40px);background:#fff;border-radius:16px;box-shadow:0 28px 70px -14px rgba(0,0,0,.38),0 0 0 .5px rgba(0,0,0,.12);animation:pp .2s var(--ease);max-height:76vh;display:flex;flex-direction:column}
+@keyframes pp{from{transform:translateY(-6px) scale(.985);opacity:0}}
+.sheet .bdy{padding:20px 22px 6px;overflow:auto}
+.sheet h2{font-size:15px;font-weight:650;margin:0 0 6px;letter-spacing:-.01em}
+.sheet p{margin:6px 0;color:var(--text-2);font-size:12.5px}
+.sheet .box{background:var(--card);border-radius:9px;margin:10px 0;max-height:220px;overflow:auto}
+.sheet .box div{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;font-size:12px;border-bottom:1px solid var(--line-2)}
+.sheet .box div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet .box div:last-child{border-bottom:0}
+.sheet .code{font-family:var(--mono);font-size:11.5px;background:var(--card);border-radius:8px;padding:8px 10px;color:var(--text);word-break:break-all;margin:8px 0}
+.sheet .warn{display:flex;gap:8px;background:var(--orange-t);color:var(--orange-d);border-radius:8px;padding:8px 10px;font-size:12px;margin:8px 0}
+.sheet .warn svg{width:14px;height:14px;margin-top:1px}
+.sheet .bts{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px 18px}
+.toasts{position:fixed;left:calc(50% + 118px);transform:translateX(-50%);bottom:80px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:60;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;background:rgba(30,30,32,.92);backdrop-filter:blur(10px);color:#fff;border-radius:999px;padding:8px 16px 8px 10px;font-size:12.5px;box-shadow:0 8px 24px -6px rgba(0,0,0,.3);animation:pp .2s;max-width:520px}
+.toast .d{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none}
+.toast .d svg{width:11px;height:11px;stroke-width:3;stroke:#fff}
+@media (max-width:1180px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g31{grid-template-columns:1fr}.g31 .col2{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
+@media (max-width:1050px){.g3{grid-template-columns:1fr 1fr}.ov{grid-template-columns:1fr}}
+@media (max-width:860px){.win{grid-template-columns:1fr}.side{display:none}.capsule,.toasts{left:50%}.g2,.g3{grid-template-columns:1fr}.page{padding:22px 18px 110px}.frow{grid-template-columns:18px 38px minmax(0,1fr) 70px}.frow .ac{display:none}}
+</style>
+</head>
+<body>
+<div class="win">
+  <aside class="side">
+    <div class="brand"><span class="m" id="brandMark"></span><div><b>Cleanup</b><span id="brandSub">This Mac</span></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><div class="mini" id="sideMini"></div></div>
+  </aside>
+  <div class="main">
+    <div class="toolbar">
+      <span class="crumb" id="crumb"></span>
+      <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="q" placeholder="Search" autocomplete="off"></label>
+      <span class="status" id="status"></span>
+      <button class="btn" id="btnRefresh"></button>
+      <span id="trashSlot"></span>
+    </div>
+    <div class="prog"><i id="prog" style="width:0"></i></div>
+    <div class="scroll" id="scroll"><div class="page" id="page"></div></div>
+  </div>
+</div>
+<div class="capsule" id="capsule"><span id="capText"></span><button class="btn sm ghost" id="capClear">Clear</button><button class="btn blue" id="capGo">Move to Trash</button></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+/* ---------------- icons (Lucide/Feather style) */
+const IC={
+ home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ pulse:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+ trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+ layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+ code:'<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+ download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+ archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/>',
+ cpu:'<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+ power:'<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>',
+ pie:'<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+ refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/>',
+ undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+ box:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+ term:'<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+ phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+ list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+ folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+ sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+ alert:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+ check:'<polyline points="20 6 9 17 4 12"/>',
+ x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+ ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+ drive:'<line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/>',
+ memory:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 11v2M10 11v2M14 11v2M18 11v2"/>',
+ plug:'<path d="M12 22v-5"/><path d="M9 7V2"/><path d="M15 7V2"/><path d="M6 13V8h12v5a6 6 0 0 1-12 0z"/>',
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ stetho:'<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+ table:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+ film:'<rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/>',
+ music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+ monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+ scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="8" width="10" height="8" rx="1"/>',
+ thermo:'<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
+ fan:'<path d="M10.83 16.38a6.08 6.08 0 0 1-8.62-7l5.41 1.45a6.08 6.08 0 0 1 7-8.62l-1.45 5.41a6.08 6.08 0 0 1 8.62 7l-5.41-1.45a6.08 6.08 0 0 1-7 8.62z"/><path d="M12 12v.01"/>',
+ battery:'<rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/>',
+ moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+ down:'<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>',
+ up:'<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
+ link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+ gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+ wifi:'<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+};
+IC.calendar='<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>';
+IC.wave='<path d="M2 12h3.5l2.5-7 4 14 3-9 2 2H22"/>';
+const ic=(n,c="i")=>`<svg class="${c}" viewBox="0 0 24 24">${IC[n]||IC.folder}</svg>`;
+const SI={ // filled status icons
+ imp:'<svg class="si" viewBox="0 0 20 20"><path d="M8.6 2.8a1.6 1.6 0 0 1 2.8 0l7 12.4A1.6 1.6 0 0 1 17 17.6H3a1.6 1.6 0 0 1-1.4-2.4z" fill="#ff9500"/><rect x="9.1" y="7" width="1.8" height="5.4" rx=".9" fill="#fff"/><circle cx="10" cy="14.6" r="1.05" fill="#fff"/></svg>',
+ warn:'<svg class="si" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#ffcc00"/><rect x="9.1" y="5.2" width="1.8" height="6" rx=".9" fill="#fff"/><circle cx="10" cy="14.2" r="1.05" fill="#fff"/></svg>',
+ info:'<svg class="si" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#007aff"/><circle cx="10" cy="6.2" r="1.05" fill="#fff"/><rect x="9.1" y="8.4" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>',
+ ok:'<svg class="si" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#34c759"/><polyline points="6.2 10.3 8.8 12.8 13.8 7.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
+/* ---------------- model */
+const GROUPS={app_caches:{label:"App caches",icon:"layers",tone:"i-purple",chip:"c-purple",desc:"Browser and app caches that rebuild as you use the apps."},
+  dev:{label:"Developer junk",icon:"code",tone:"i-indigo",chip:"c-indigo",desc:"Package caches, build output and old toolchains from your projects."},
+  temp_junk:{label:"Temp & logs",icon:"clock",tone:"i-teal",chip:"c-teal",desc:"Temp files, logs, crash reports and old installers."},
+  disk_overview:{label:"Large files & apps",icon:"archive",tone:"i-orange",chip:"c-orange",desc:"Big files, unused apps and data left behind by deleted apps."}};
+const CAT={"app-cache":["layers","i-purple"],"browser-cache":["globe","i-blue"],"dev-cache":["code","i-indigo"],"build-artifact":["box","i-indigo"],"toolchain":["term","i-gray"],
+ "simulator":["phone","i-teal"],"docker":["box","i-blue"],"xcode":["code","i-blue"],"temp":["clock","i-orange"],"logs":["file","i-gray"],"crash-reports":["alert","i-red"],"trash":["trash","i-gray"],
+ "downloads":["download","i-teal"],"installer":["download","i-teal"],"backup":["archive","i-yellow"],"large-file":["archive","i-yellow"],"app":["grid","i-purple"],"model":["sparkle","i-purple"],
+ "app-leftover":["folder","i-orange"],"other":["folder","i-gray"],"startup":["power","i-gray"]};
+const KIND={Images:["image","i-pink"],Spreadsheets:["table","i-green"],Documents:["file","i-blue"],Archives:["archive","i-yellow"],Installers:["download","i-teal"],
+ Videos:["film","i-purple"],Audio:["music","i-pink"],"Code & data":["code","i-indigo"],Folders:["folder","i-blue"],Apps:["grid","i-purple"],Other:["file","i-gray"]};
+const SAFETY={safe:"Safe",review:"Review",caution:"Careful"};
+const ACTIONABLE=new Set(["trash","empty_dir","command"]);
+const DONE=new Set(["cleaned","removed","in_trash"]);
+const DAY=86400;
+const AGES=[["week","This week",7,"#84b9f3"],["month","This month",30,"#519ced"],["6m","1–6 months",182,"#257de0"],["1y","6–12 months",365,"#1b64be"],["old","Over a year",1e9,"#0f4a96"]];
+const AREAS={downloads:{label:"Downloads",icon:"download",chip:"c-blue"},screenshots:{label:"Screenshots",icon:"scan",chip:"c-pink"},desktop:{label:"Desktop",icon:"monitor",chip:"c-teal"}};
+const THERM=[["Nominal","ok"],["Moderate","warn"],["Heavy","imp"],["Trapping","imp"],["Sleeping","imp"]];
+let S=null,P=null,SY=null,NW=null,FL=null,lastRunning=false,lastFilesRunning=false,lastHtml="",lastRoute="";
+const sel=new Set(), fsel=new Set();
+const F={q:"",safety:"all",done:false,info:false};
+const PF={mine:true,hide:false,sort:"cpu",dir:-1};
+const FF={area:null,kind:"all",age:"any",sort:"oldest",never:false,sens:false,view:"grid"};
+
+/* ---------------- helpers */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const avg=a=>a.length?sum(a,x=>x)/a.length:0;
+function parts(b){ if(b==null||isNaN(b)) return ["—",""]; b=Math.abs(+b); const u=["B","KB","MB","GB","TB"]; let i=0; while(b>=1000&&i<4){b/=1000;i++}
+  return [i===0?b.toFixed(0):b>=100?b.toFixed(0):b>=10?b.toFixed(i>=3?2:1):b.toFixed(2), u[i]]; }
+function fmt(b){ if(b==null||isNaN(b)) return "—"; let v=Math.abs(+b); const u=["B","KB","MB","GB","TB"]; let i=0; while(v>=1000&&i<4){v/=1000;i++}
+  return (b<0?"−":"")+(i>=3?(v>=100?v.toFixed(0):v.toFixed(1)):v.toFixed(0))+" "+u[i]; }
+const big=b=>{const [n,u]=parts(b); return `${n}<small>${u}</small>`;};
+function fmtM(b){ if(b==null||isNaN(b)) return "—"; let v=Math.abs(+b); const u=["B","KB","MB","GB","TB"]; let i=0; while(v>=1024&&i<4){v/=1024;i++} return (i>=3?(v>=100?v.toFixed(0):v.toFixed(1)):v.toFixed(0))+" "+u[i]; }
+const rate=b=>b==null?"—":fmt(b)+"/s";
+function ago(t){ if(!t) return ""; const ms=typeof t==="number"?t*1000:Date.parse(t); if(isNaN(ms)) return ""; const s=(Date.now()-ms)/1000;
+  if(s<45) return "just now"; if(s<3600) return Math.round(s/60)+" min ago"; if(s<86400) return Math.round(s/3600)+" h ago"; const d=s/86400;
+  if(d<2) return "yesterday"; if(d<60) return Math.round(d)+" days ago"; if(d<730) return Math.round(d/30)+" months ago"; return Math.round(d/365)+" years ago"; }
+function dur(s){ s=Math.max(0,s|0); const d=Math.floor(s/DAY),h=Math.floor(s%DAY/3600),m=Math.floor(s%3600/60);
+  return d?`${d} day${d>1?"s":""}${h?` ${h} h`:""}`:h?`${h} h${m?` ${m} min`:""}`:`${m} min`; }
+const when=t=>new Date(t*1000).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const dayf=t=>new Date(t*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const etSec=s=>{const m=String(s||"").match(/^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/);return m?((+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3])*60+(+m[4])):0};
+function uptime(s){ const t=etSec(s); if(t<3600) return Math.round(t/60)+" min"; if(t<86400) return Math.round(t/3600)+" h"; return Math.round(t/86400)+" d"; }
+const tcol=t=>t==null?"#c7c7cc":t<75?"#34c759":t<98?"#ff9500":"#ff3b30";
+async function api(path,body){ const o=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json","X-Token":TOKEN},body:JSON.stringify(body)};
+  const r=await fetch(path,o); let j; try{ j=await r.json(); }catch(e){ j={error:"bad response"}; } if(!r.ok) throw new Error(j.error||r.statusText); return j; }
+function toast(msg,kind="ok"){ const t=document.createElement("div"); t.className="toast"; const bg=kind==="err"?"#ff3b30":kind==="info"?"#007aff":"#34c759";
+  t.innerHTML=`<span class="d" style="background:${bg}">${ic(kind==="err"?"x":kind==="info"?"refresh":"check")}</span><span>${esc(msg)}</span>`; $("toasts").appendChild(t); setTimeout(()=>t.remove(),kind==="err"?8000:3800); }
+function sheet({title,html,ok="OK",kind="blue"}){
+  return new Promise(res=>{ const b=document.createElement("div"); b.className="sheet-back";
+    b.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="bdy"><h2>${esc(title)}</h2>${html}</div><div class="bts"><button class="btn lg" data-r="0">Cancel</button><button class="btn lg ${kind}" data-r="1">${esc(ok)}</button></div></div>`;
+    const close=v=>{b.remove();document.removeEventListener("keydown",kd);res(v)}; const kd=e=>{if(e.key==="Escape")close(false); if(e.key==="Enter")close(true)};
+    b.addEventListener("click",e=>{const r=e.target.closest("[data-r]")?.dataset.r; if(e.target===b||r==="0")close(false); if(r==="1")close(true)});
+    document.addEventListener("keydown",kd); document.body.appendChild(b); b.querySelector('[data-r="1"]').focus(); });
+}
+const route=()=>{ const h=decodeURIComponent(location.hash.slice(1))||"home"; const [p,qs]=h.split("?"); let [name,arg]=p.split("/"); if(name==="health") name="processes"; return {name,arg,qs:new URLSearchParams(qs||"")}; };
+const files=()=>S.items.filter(i=>i.category!=="process"&&i.category!=="startup");
+const isOpen=it=>(it.state==="open"||it.state==="ran")&&ACTIONABLE.has(it.action);
+const countable=it=>isOpen(it)&&it.size_bytes>0&&!it.nested_in&&!it.duplicate_of;
+const canSel=it=>it.state==="open"&&(it.action==="trash"||it.action==="empty_dir");
+const freed=()=>sum(files().filter(i=>!i.nested_in&&!i.duplicate_of&&(i.measured_at||i.exists===false)),i=>Math.max(0,(i.scan_size_bytes||0)-(i.size_bytes||0)));
+const appIcon=(app,fallback)=>app?`<img src="/api/icon?app=${encodeURIComponent(app)}" alt="" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb="${esc(fallback)}">`:fallback;
+function itemIcon(it){ const [n,t]=CAT[it.category]||CAT.other; const fb=`<span class="icn ${t}">${ic(n)}</span>`;
+  return it.path&&/\.app$/.test(it.path)?`<span class="icn" style="background:none">${appIcon(it.path,fb)}</span>`:fb; }
+function procIcon(p,cls="icn"){ const fb=`<span class="${cls} i-gray">${ic(p.ports?.length?"plug":"term")}</span>`; return p.app?`<span class="${cls} img">${appIcon(p.app,fb)}</span>`:fb; }
+const skel=(t,sub="Loading…")=>`<div class="hero"><h1>${t}</h1><p>${sub}</p></div><div class="g4">${'<div class="sk" style="height:132px"></div>'.repeat(4)}</div><div class="g2" style="margin-top:12px"><div class="sk" style="height:240px"></div><div class="sk" style="height:240px"></div></div>`;
+/* ---------------- charts */
+const C={cpu:"#257de0",gpu:"#00b894",temp:"#f47230",mem:"#6a4ce2",fan:"#008a17",down:"#257de0",up:"#f47230"};
+const CH={}; let HOV=null;
+const f1=v=>Math.round(v*10)/10;
+function mono(p){ // Fritsch–Carlson monotone cubic: smooth, never overshoots the data
+  const n=p.length; if(!n) return ""; if(n===1) return `M${f1(p[0][0])} ${f1(p[0][1])}`;
+  const dx=[],m=[],t=[];
+  for(let i=0;i<n-1;i++){ dx[i]=p[i+1][0]-p[i][0]; m[i]=dx[i]?(p[i+1][1]-p[i][1])/dx[i]:0; }
+  t[0]=m[0]; t[n-1]=m[n-2];
+  for(let i=1;i<n-1;i++) t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+  for(let i=0;i<n-1;i++){ if(!m[i]){ t[i]=0; t[i+1]=0; continue; } const a=t[i]/m[i], b=t[i+1]/m[i], q=a*a+b*b; if(q>9){ const k=3/Math.sqrt(q); t[i]=k*a*m[i]; t[i+1]=k*b*m[i]; } }
+  let d=`M${f1(p[0][0])} ${f1(p[0][1])}`;
+  for(let i=0;i<n-1;i++){ const h=dx[i]/3; d+=`C${f1(p[i][0]+h)} ${f1(p[i][1]+t[i]*h)} ${f1(p[i+1][0]-h)} ${f1(p[i+1][1]-t[i+1]*h)} ${f1(p[i+1][0])} ${f1(p[i+1][1])}`; }
+  return d;
+}
+function segs(H,key,x,y,gap=12){ const out=[]; let cur=[],pt=null;
+  for(const h of H){ const v=h[key]; if(v==null||isNaN(v)){ if(cur.length) out.push(cur); cur=[]; pt=null; continue; }
+    if(pt!=null&&h.t-pt>gap){ out.push(cur); cur=[]; }
+    cur.push([x(h.t),y(+v),h.t,+v]); pt=h.t; }
+  if(cur.length) out.push(cur); return out; }
+function bucket2(H,keys,step){ // average into time buckets so 2-second jitter doesn't read as noise; keep the newest raw sample
+  if(H.length<4) return H; const out=[]; let cur=null;
+  const fin=c=>{ const r={t:c.t/c.c}; for(const k of keys) r[k]=c.n[k]?c.s[k]/c.n[k]:null; return r; };
+  for(const h of H.slice(0,-1)){ const b=Math.floor(h.t/step); if(!cur||cur.b!==b){ if(cur) out.push(fin(cur)); cur={b,t:0,c:0,s:{},n:{}}; }
+    cur.t+=h.t; cur.c++; for(const k of keys){ const v=h[k]; if(v!=null&&!isNaN(v)){ cur.s[k]=(cur.s[k]||0)+(+v); cur.n[k]=(cur.n[k]||0)+1; } } }
+  if(cur) out.push(fin(cur)); out.push(H.at(-1)); return out; }
+function nice(lo,hi,n=4){ if(hi<=lo) hi=lo+1; const raw=(hi-lo)/n, p=10**Math.floor(Math.log10(raw)), e=raw/p, st=(e<=1?1:e<=2?2:e<=2.5?2.5:e<=5?5:10)*p;
+  const a=Math.floor(lo/st+1e-9)*st, b=Math.ceil(hi/st-1e-9)*st, ticks=[]; for(let v=a; v<=b+st/2; v+=st) ticks.push(+v.toPrecision(12)); return {lo:a,hi:b,ticks}; }
+function areaLine(sg,color,VH,wash=.1){ return sg.map(pts=>{ const d=mono(pts); return `<path d="${d}L${f1(pts.at(-1)[0])} ${VH}L${f1(pts[0][0])} ${VH}Z" fill="${color}" fill-opacity="${wash}" stroke="none"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`; }).join(""); }
+function spark(H,key,color,o={}){ // tile sparkline: time-based, smooth, end dot
+  const W=300,VH=50, pts=H.filter(h=>h[key]!=null); if(pts.length<2) return `<div class="spark"></div>`;
+  const tEnd=H.at(-1).t, win=o.win||300, t0=tEnd-win, vals=pts.map(h=>+h[key]);
+  const lo=o.lo??0, hi=Math.max(o.hi??0, Math.max(...vals)*1.15, o.minHi??0)||1;
+  const x=t=>(t-t0)/win*(W-12), y=v=>VH-3-clamp((v-lo)/(hi-lo),0,1)*(VH-14);
+  const sg=segs(bucket2(H.filter(h=>h.t>=t0),[key],win/75),key,x,y,16), last=sg.at(-1)?.at(-1);
+  return `<div class="spark"><svg viewBox="0 0 ${W} ${VH}" preserveAspectRatio="none" aria-hidden="true">${areaLine(sg,color,VH,.1)}</svg>${last&&tEnd-last[2]<10?`<i class="dot" style="left:${last[0]/W*100}%;top:${last[1]/VH*100}%;background:${color}"></i>`:""}</div>`;
+}
+/* series: [{key,name,color,f}] · o: {h, lo, hi, minHi, pad, win, tick(v)} */
+function lineChart(id,H,series,o={}){
+  const W=1000,VH=100,h=o.h||150, win=o.win||600, tEnd=H.at(-1)?.t||Date.now()/1000, t0=tEnd-win;
+  const step=o.step??win/100; H=bucket2(H.filter(x=>x.t>=t0-4),series.map(s=>s.key),step);
+  const vals=series.flatMap(s=>H.map(x=>x[s.key]).filter(v=>v!=null&&!isNaN(v)).map(Number));
+  if(H.length<2||vals.length<2) return `<div class="lc-empty" style="height:${h+20}px">Collecting the first samples…</div>`;
+  let lo=o.lo??Math.min(...vals), hi=o.hi??Math.max(...vals);
+  if(o.pad){ const pd=Math.max((hi-lo)*.06,o.pad); if(o.lo==null) lo-=pd; if(o.hi==null) hi+=pd; }
+  if(o.minHi!=null) hi=Math.max(hi,o.minHi);
+  const N=o.ticks?{lo:o.ticks[0],hi:o.ticks.at(-1),ticks:o.ticks}:nice(lo,hi,o.n||4), span=(N.hi-N.lo)||1;
+  const x=t=>(t-t0)/win*W, y=v=>VH-clamp((v-N.lo)/span,0,1)*VH, Y=v=>(1-(v-N.lo)/span)*100;
+  const tf=o.tick||(v=>v), lines=[], dots=[], ends=[];
+  series.forEach((s,si)=>{ const sg=segs(H,s.key,x,y,Math.max(12,step*2.5)); lines.push(areaLine(sg,s.color,VH,series.length>1?.07:.1)); const last=sg.at(-1)?.at(-1);
+    if(last&&tEnd-last[2]<10){ dots.push(`<i class="dot" style="left:${last[0]/W*100}%;top:${last[1]}%;background:${s.color}"></i>`); ends.push({si,y:last[1],txt:s.f(last[3])}); } });
+  // direct end labels, skipped if they'd collide
+  const shown=[]; ends.sort((a,b)=>a.si-b.si).forEach(e=>{ if(shown.every(q=>Math.abs(q.y-e.y)/100*h>=15)) shown.push(e); });
+  CH[id]={t0,win,lo:N.lo,span,H:H.map(r=>({t:r.t,v:series.map(s=>r[s.key]==null?null:+r[s.key])})),series:series.map(s=>({name:s.name,color:s.color,f:s.f}))};
+  const stat=s=>{ const v=H.map(r=>r[s.key]).filter(q=>q!=null).map(Number); return v.length?[s.f(v.at(-1)),s.f(avg(v)),s.f(Math.max(...v))]:["—","—","—"]; };
+  return `<div class="lc" style="--h:${h}px">
+    <div class="lc-y" aria-hidden="true">${N.ticks.map(t=>`<span style="top:${Y(t)}%">${esc(tf(t))}</span>`).join("")}</div>
+    <div class="lc-plot" data-ch="${id}">${N.ticks.map(t=>`<i class="gl${t===N.lo?" base":""}" style="top:${Y(t)}%"></i>`).join("")}
+      <svg viewBox="0 0 ${W} ${VH}" preserveAspectRatio="none" aria-hidden="true">${lines.join("")}</svg>${dots.join("")}
+      <i class="xh"></i>${series.map(s=>`<i class="dot hv" style="background:${s.color}"></i>`).join("")}</div>
+    <div class="lc-end" aria-hidden="true">${shown.map(e=>`<span style="top:${e.y}%">${esc(e.txt)}</span>`).join("")}</div>
+    <div class="lc-x" aria-hidden="true"><span>${win/60} min ago</span><span>${win/120} min ago</span><span>Now</span></div>
+    <table class="sr"><caption>${esc(o.title||"Chart")}, last ${win/60} minutes</caption><tr><th>Series</th><th>Now</th><th>Average</th><th>Peak</th></tr>${series.map(s=>`<tr><th>${esc(s.name)}</th>${stat(s).map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
+  </div>`;
+}
+function chartPanel(id,icon,title,val,H,series,o={}){
+  return `<div class="panel pad chart"><div class="chd"><div><div class="lbl">${ic(icon)}${title}</div><div class="val">${val}</div></div>${series.length>1?`<div class="lgd">${series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`:""}</div>${lineChart(id,H,series,{title,...o})}</div>`;
+}
+function colChart(rows,color,o={}){ // rows [{label,v,tip}] · columns ≤24px, 4px rounded tops, square base
+  const max=Math.max(0,...rows.map(r=>r.v)), N=nice(0,Math.max(max,o.minHi||1),o.n||3), h=o.h||120;
+  let mi=-1; rows.forEach((r,i)=>{ if(max>0&&r.v===max) mi=i; });
+  return `<div class="cc" style="--h:${h}px"><div class="cc-y" aria-hidden="true">${N.ticks.map(t=>`<span style="bottom:${t/N.hi*100}%">${esc((o.tick||String)(t))}</span>`).join("")}</div>
+    <div class="cc-plot">${N.ticks.map(t=>`<i class="gl${t===0?" base":""}" style="bottom:${t/N.hi*100}%"></i>`).join("")}
+      ${rows.map((r,i)=>`<div class="col" data-tip="${esc(r.tip)}"><b style="height:${r.v/N.hi*100}%;background:${color}">${i===mi?`<em>${esc((o.val||String)(r.v))}</em>`:""}</b></div>`).join("")}</div>
+    <div class="cc-x" aria-hidden="true">${rows.map(r=>`<span>${esc(r.label)}</span>`).join("")}</div></div>
+    <table class="sr"><caption>${esc(o.title||"Columns")}</caption>${rows.map(r=>`<tr><th>${esc(r.label)}</th><td>${r.v}</td></tr>`).join("")}</table>`;
+}
+function segBar(parts,cls=""){ // parts [{v,color,tip,label}] — 2px surface gaps between fills
+  const tot=sum(parts,p=>p.v)||1; return `<div class="segbar ${cls}">${parts.filter(p=>p.v>0).map(p=>{ const w=p.v/tot*100; return `<i data-tip="${esc(p.tip||"")}" style="width:${w}%;background:${p.color};${p.ink?`color:${p.ink}`:""}">${cls.includes("tall")&&p.label&&w>=8?esc(p.label):""}</i>`; }).join("")}</div>`; }
+const TIP=document.createElement("div"); TIP.className="ctip"; document.body.appendChild(TIP);
+function placeTip(cx,cy){ const r=TIP.getBoundingClientRect(); let L=cx+16, T=cy-r.height-12; if(L+r.width>innerWidth-8) L=cx-r.width-16; if(T<8) T=cy+18; TIP.style.left=L+"px"; TIP.style.top=T+"px"; }
+function tipRows(head,rows){ TIP.replaceChildren(); const hd=document.createElement("div"); hd.className="h"; hd.textContent=head; TIP.appendChild(hd);
+  for(const [color,val,name] of rows){ const r=document.createElement("div"); r.className="r"; if(color){ const i=document.createElement("i"); i.style.background=color; r.appendChild(i); } const b=document.createElement("b"); b.textContent=val; r.appendChild(b); if(name){ const sp=document.createElement("span"); sp.textContent=name; r.appendChild(sp); } TIP.appendChild(r); }
+  TIP.style.display="block"; }
+function hideHover(){ TIP.style.display="none"; document.querySelectorAll(".lc-plot .xh,.lc-plot .dot.hv").forEach(n=>n.style.display="none"); }
+function showHover(){ if(!HOV) return; const el=document.querySelector(`.lc-plot[data-ch="${HOV.id}"]`), c=CH[HOV.id]; if(!el||!c) return hideHover();
+  const R=el.getBoundingClientRect(), fx=clamp((HOV.x-R.left)/R.width,0,1), t=c.t0+fx*c.win; let best=null,bd=1e9;
+  for(const r of c.H){ const d=Math.abs(r.t-t); if(d<bd&&r.v.some(v=>v!=null)){ bd=d; best=r; } }
+  if(!best||bd>Math.max(10,c.win/80)) return hideHover();
+  const X=(best.t-c.t0)/c.win*100, xh=el.querySelector(".xh"); xh.style.display="block"; xh.style.left=X+"%";
+  el.querySelectorAll(".dot.hv").forEach((d,i)=>{ const v=best.v[i]; if(v==null){ d.style.display="none"; return; } d.style.display="block"; d.style.left=X+"%"; d.style.top=(1-clamp((v-c.lo)/c.span,0,1))*100+"%"; });
+  const tm=new Date(best.t*1000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"}), ag=Math.round(Date.now()/1000-best.t);
+  tipRows(`${tm} · ${ag<60?ag+" s ago":Math.round(ag/60)+" min ago"}`, c.series.map((s,i)=>[s.color,best.v[i]==null?"—":s.f(best.v[i]),s.name]));
+  placeTip(HOV.x,HOV.y); }
+document.addEventListener("pointermove",e=>{
+  const p=e.target.closest?.(".lc-plot");
+  if(p){ HOV={id:p.dataset.ch,x:e.clientX,y:e.clientY}; return showHover(); }
+  if(HOV){ HOV=null; hideHover(); }
+  const t=e.target.closest?.("[data-tip]");
+  if(t&&t.dataset.tip){ const [h,...rest]=t.dataset.tip.split("|"); tipRows(h,rest.map(x=>[null,x,""])); placeTip(e.clientX,e.clientY); }
+  else TIP.style.display="none";
+},{passive:true});
+document.addEventListener("pointerleave",()=>{ HOV=null; hideHover(); });
+function battGlyph(p,ch){ const c=p<=20?"#ff3b30":ch?"#34c759":"#1d1d1f";
+  return `<svg viewBox="0 0 34 16" width="38" height="18" style="flex:none"><rect x=".75" y=".75" width="29" height="14.5" rx="4" fill="none" stroke="#b9b9be" stroke-width="1.5"/><rect x="31.2" y="5" width="2.3" height="6" rx="1.1" fill="#b9b9be"/><rect x="3" y="3" width="${Math.max(1.5,24.5*p/100).toFixed(1)}" height="10" rx="2.2" fill="${c}"/></svg>`; }
+function procFlags(){
+  const scanAt=Date.parse(S?.agents?.processes?.scanned_at||"")/1000;
+  const same=p=>!scanAt||!P||(P.at-etSec(p.etime))<=scanAt+60;
+  return (S?.items||[]).filter(i=>i.category==="process"&&i.action==="kill").map(it=>{
+    const pids=[...new Set([...(it.pid?[it.pid]:[]),...(it.pids||[])])];
+    const alive=P?pids.map(p=>P.processes.find(x=>x.pid===p)).filter(p=>p&&same(p)):[];
+    return {it,alive,rss:alive.length?sum(alive,p=>p.rss):0};
+  });
+}
+/* files helpers */
+const fTime=e=>e.downloaded||e.added||e.created||e.modified;
+const fAge=e=>Date.now()/1000-fTime(e);
+const bucket=e=>{const d=fAge(e)/DAY; return AGES.find(a=>d<a[2])[0];};
+const opened=e=>e.last_used&&(e.last_used-(e.downloaded||e.added||e.created||0))>300;
+const SENSITIVE=/(password|passwd|credential|secret|private[ _-]?key|recovery[ _-]?(key|codes?)|backup[ _-]?codes?|id_rsa|id_ed25519|\.pem$|\.p12$|\.pfx$|\.ovpn$|\.kdbx$|(^|[^a-z])\.?env(\.|$))/i;
+const sensitive=e=>!e.dir&&SENSITIVE.test(e.name);
+const VIA={sharingd:"AirDrop","com.apple.Safari":"Safari","Google Chrome":"Chrome"};
+const viaName=v=>VIA[v]||v;
+const isPic=e=>/\.(png|jpe?g|heic|gif|webp|tiff?|bmp)$/i.test(e.name);
+const areaItems=a=>FL?.data?.[a]||[];
+const fileAll=()=>{ const m=new Map(); for(const a of Object.keys(AREAS)) for(const e of areaItems(a)) m.set(e.path,e); return [...m.values()]; };
+function fileMatches(e){
+  if(FF.kind!=="all"&&e.kind!==FF.kind) return false;
+  if(FF.age==="6m+"){ if(fAge(e)<182*DAY) return false; } else if(FF.age!=="any"&&bucket(e)!==FF.age) return false;
+  if(FF.never&&opened(e)) return false;
+  if(FF.sens&&!sensitive(e)) return false;
+  if(F.q&&!(e.name+" "+(e.via||"")+" "+(e.source||"")+" "+(e.folder||"")).toLowerCase().includes(F.q)) return false;
+  return !e.hidden||FF.kind!=="all"||F.q;
+}
+
+/* ---------------- data loading */
+async function loadState(){
+  try{ S=await api("/api/state"); }catch(e){ toast("Couldn't reach the local server","err"); return; }
+  if(lastRunning&&!S.refresh.running) toast(`Measured everything. ${fmt(freed())} cleaned since the scan.`);
+  lastRunning=S.refresh.running; render();
+}
+async function loadProcs(){ try{ P=await api("/api/processes"); }catch(e){ return; } render(); }
+async function loadSystem(){ try{ SY=await api("/api/system"); }catch(e){ return; } render(); }
+async function loadNetwork(){ try{ NW=await api("/api/network"); }catch(e){ return; } render(); }
+async function loadFiles(){ try{ FL=await api("/api/files"); }catch(e){ return; }
+  if(lastFilesRunning&&!FL.running) toast("Files scanned","ok"); lastFilesRunning=FL.running; render(); }
+
+/* ---------------- chrome */
+function navDef(){
+  const cnt=g=>files().filter(i=>(g==="all"||i.agent===g)&&countable(i)).length;
+  const flagged=P?procFlags().filter(f=>f.alive.length).length:0;
+  return [[null,[["home","Overview","home","c-blue"]]],
+    ["Monitor",[["system","System","cpu","c-slate"],["network","Network","globe","c-blue"],["processes","Processes","term","c-indigo",flagged?{hot:flagged}:""]]],
+    ["Clean up",[["clean/all","All junk","trash","c-red",cnt("all")],...Object.entries(GROUPS).map(([k,g])=>[`clean/${k}`,g.label,g.icon,g.chip,cnt(k)])]],
+    ["Files",[...Object.entries(AREAS).map(([k,a])=>[`files/${k}`,a.label,a.icon,a.chip,FL?.data?areaItems(k).length:""]),["dups","Duplicates","dup","",XD.homescan?.data?XD.homescan.data.dups.length:""],["old","Large & old","hourglass","",""]]],
+    ["Manage",[["apps","Apps","apps","",XD.apps?.data?XD.apps.data.apps.length:""],["updates","Updates","update","",(XD.updates?.data?.macos||[]).length?{hot:updCount()}:updCount()||""],["brew","Homebrew","brew","",XD.brew?.data?.packages?.length||""],["docker","Docker","box",""],["disk","Disk usage","pie","c-gray"],["startup","Startup items","power","c-green",S.items.filter(i=>i.category==="startup").length],["activity","Activity","clock","c-orange"],["notes","Scan notes","file","c-gray"]]]];
+}
+function chrome(){
+  const r=route(), key=r.arg?`${r.name}/${r.arg}`:r.name, nav=navDef();
+  $("nav").innerHTML=nav.map(([sec,items])=>(sec?`<div class="sec">${sec}</div>`:"")+items.map(([k,l,i,chip,c])=>`<a href="#${k}" class="${key===k?"on":""}">${ic(i)}<span>${l}</span>${c&&c.hot?`<span class="c hot">${c.hot}</span>`:c!==""&&c!=null?`<span class="c">${c}</span>`:""}</a>`).join("")).join("");
+  const cur=nav.flatMap(([s,it])=>it.map(x=>[s,x])).find(([,x])=>x[0]===key);
+  $("crumb").innerHTML=cur?`${cur[0]?`<span>${cur[0]} › </span>`:""}${cur[1][1]}`:"";
+  const d=S.disk, L=SY?.live;
+  $("sideMini").innerHTML=`<div class="row2"><span>Macintosh HD</span><span>${Math.round(d.used/d.total*100)}%</span></div><div class="bar"><i style="width:${d.used/d.total*100}%;background:var(--blue)"></i></div><div style="margin-top:6px"><b>${fmt(d.free)}</b> available of ${fmt(d.total)}</div>
+    ${L?`<div class="live"><span title="Processor">${ic("cpu")}${L.cpu==null?"—":Math.round(L.cpu)+"%"}</span><span title="Hottest CPU core">${ic("thermo")}${L.cpu_temp==null?"—":Math.round(L.cpu_temp)+"°"}</span><span title="Fan">${ic("fan")}${L.fans?.length?(L.fan>0?Math.round(L.fan/100)/10+"k":"Off"):"—"}</span></div>`:""}`;
+  if(SY?.host?.name) $("brandSub").textContent=`${SY.host.name} · ${SY.host.chip||""}`;
+  const rf=S.refresh;
+  $("status").innerHTML=rf.running?`<span class="spin"></span>Measuring ${rf.done} of ${rf.total}`:FL?.running&&r.name==="files"?`<span class="spin"></span>Scanning files`:(rf.finished?`Updated ${ago(rf.finished)}`:"");
+  $("prog").style.width=rf.running&&rf.total?(rf.done/rf.total*100)+"%":"0";
+  $("btnRefresh").innerHTML=`${ic("refresh")}Refresh`; $("btnRefresh").disabled=rf.running;
+  $("trashSlot").innerHTML=d.session_trash_items?`<button class="btn" id="btnPurge">${ic("trash")}Delete ${fmt(d.session_trash_bytes)} in Trash</button>`:`<button class="btn" id="btnEmpty">${ic("trash")}Empty Trash</button>`;
+}
+
+/* ---------------- overview */
+function greet(){ const h=new Date().getHours(); return h<5?"Good evening":h<12?"Good morning":h<17?"Good afternoon":"Good evening"; }
+function ring(pct,color){ const r=21,c=2*Math.PI*r; return `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="${r}" fill="none" stroke="#e8e8ed" stroke-width="5"/><circle cx="26" cy="26" r="${r}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*pct/100} ${c}" transform="rotate(-90 26 26)"/><text x="26" y="30.5" text-anchor="middle" font-size="13" font-weight="700" fill="#1d1d1f" font-family="-apple-system,BlinkMacSystemFont,sans-serif">${Math.round(pct)}</text></svg>`; }
+function attention(){
+  const rows=[], fi=files(), safe=fi.filter(i=>i.safety==="safe"&&countable(i)), rev=fi.filter(i=>i.safety==="review"&&countable(i));
+  const fl=procFlags().filter(f=>f.alive.length), m=SY?.memory||P?.memory, L=SY?.live, sec=SY?.security, B=SY?.battery;
+  const hotAvg=avg((SY?.history||[]).slice(-30).map(h=>h.cpu_temp).filter(x=>x!=null));
+  if((SY?.history||[]).length>=30&&hotAvg>=97) rows.push({s:"imp",imp:true,t:"Your Mac has been running hot",d:`The hottest CPU core has averaged ${Math.round(hotAvg)}°C for the last minute. See what's using the processor.`,b:["Open Processes","#processes"]});
+  if(fl.length) rows.push({s:"imp",imp:true,t:`${fl.length} leftover process${fl.length>1?"es are":" is"} still running`,
+    d:`${fl.slice(0,3).map(f=>f.it.title.replace(/\s*\(.*?\)\s*/g," ").trim()).join(", ")}${fl.length>3?` and ${fl.length-3} more`:""}. They hold ${fmtM(sum(fl,f=>f.rss))} of memory.`,b:["Review","#processes"]});
+  if(m&&m.swap_used>m.total*.25) rows.push({s:"imp",imp:true,t:"Memory is tight",d:`${fmtM(m.swap_used)} of swap in use. Quitting heavy apps will speed things up.`,b:["Open System","#system"]});
+  if(safe.length) rows.push({s:"warn",t:`${fmt(sum(safe,i=>i.size_bytes))} of caches can be cleared safely`,d:`${safe.length} items that apps and tools rebuild on their own, like ${safe.slice(0,2).map(i=>i.title.split(" (")[0].split(" - ")[0]).join(" and ")}.`,b:["Review","#clean/all?s=safe"]});
+  if(rev.length) rows.push({s:"warn",t:`${fmt(sum(rev,i=>i.size_bytes))} worth a review`,d:`${rev.length} items like old installers, emulator images and unused apps. Check before removing.`,b:["Review","#clean/all?s=review"]});
+  const sens=[...areaItems("downloads"),...areaItems("desktop")].filter(sensitive);
+  if(sens.length) rows.push({s:"imp",imp:true,t:`${sens.length} file${sens.length>1?"s look":" looks"} like ${sens.length>1?"they hold":"it holds"} passwords or keys`,d:`${sens.slice(0,3).map(e=>e.name).join(", ")}${sens.length>3?` and ${sens.length-3} more`:""}, sitting in ${sens.every(e=>e.area==="downloads")?"Downloads":"your folders"} unencrypted. Import it into a password manager, then delete it.`,b:["Show",`#files/${sens[0].area}?q=sensitive`]});
+  const old=areaItems("downloads").filter(e=>fAge(e)>182*DAY), never=old.filter(e=>!opened(e)).length;
+  if(old.length>=10) rows.push({s:"warn",t:`${old.length} downloads are over 6 months old`,d:`${fmt(sum(old,e=>e.size))} in Downloads${never?`, ${never} never opened after downloading`:""}.`,b:["Review","#files/downloads?age=6m%2B"]});
+  if(sec&&!sec.timemachine) rows.push({s:"warn",t:"Nothing is being backed up",d:"Time Machine isn't set up. Connect a drive or network disk to start backups.",b:["Open Settings","set:timemachine"]});
+  if(B?.max_capacity&&parseInt(B.max_capacity)<80) rows.push({s:"warn",t:"The battery is wearing out",d:`It holds ${B.max_capacity} of its original charge after ${B.cycles} cycles.`,b:["Open System","#system"]});
+  const up=SY?(SY.now-SY.boot)/DAY:0;
+  if(up>=14) rows.push({s:"info",t:`Not restarted in ${Math.floor(up)} days`,d:"A restart clears leaked memory and finishes pending updates.",b:["Open System","#system"]});
+  const dk=S.items.find(i=>i.category==="docker"&&i.path&&i.size_bytes>5e9);
+  if(dk) rows.push({s:"info",t:`Docker's disk image uses ${fmt(dk.size_bytes)}`,d:"It only shrinks after you prune images and choose Clean / Purge data in Docker Desktop's Troubleshoot menu.",b:["Show in Finder",null,dk.id]});
+  const U=XD.updates?.data;
+  if(U?.macos?.length) rows.push({s:"warn",t:`macOS update available: ${U.macos[0].title} ${U.macos[0].version}`,d:`${fmt(U.macos[0].size)}${U.macos[0].restart?", needs a restart":""}.`,b:["Open Updates","#updates"]});
+  if(U?.brew?.length>=5) rows.push({s:"info",t:`${U.brew.length} Homebrew packages can be updated`,d:`Including ${U.brew.slice(0,3).map(x=>x.name).join(", ")}.`,b:["Open Homebrew","#brew"]});
+  const HSd=XD.homescan?.data;
+  if(HSd){ const w=sum(HSd.dups,g=>g.wasted); if(w>=300e6) rows.push({s:"info",t:`${fmt(w)} taken by duplicate files`,d:`${HSd.dups.length} files have identical copies in your home folder, like ${HSd.dups.slice(0,2).map(g=>g.name).join(" and ")}.`,b:["Review","#dups"]});
+    const o=HSd.old.filter(x=>x.size>=50e6&&Date.now()/1000-(x.last_used||x.modified)>182*DAY); if(sum(o,x=>x.size)>=1e9) rows.push({s:"info",t:`${fmt(sum(o,x=>x.size))} in large files you haven't opened in 6 months`,d:`${o.length} files over 50 MB in your home folder.`,b:["Review","#old"]}); }
+  rows.push({s:"info",t:"Some places couldn't be checked",d:"Safari, Mail, Messages and the Trash are hidden without Full Disk Access.",b:["Open Settings","set:fda"]});
+  return rows;
+}
+function attBtn(b){ return b[2]?`<button class="btn sm" data-reveal="${esc(b[2])}">${b[0]}</button>`:String(b[1]).startsWith("set:")?`<button class="btn sm" data-set="${b[1].slice(4)}">${b[0]}</button>`:`<a class="btn sm" href="${b[1]}">${b[0]}</a>`; }
+function liveTiles(withStorage){
+  const L=SY?.live||{}, H=(SY?.history||[]).slice(-150), m=SY?.memory||P?.memory, d=S.disk, B=SY?.battery;
+  const fanTxt=L.fans?.length?(L.fan>0?`Fan ${(L.fan/1000).toFixed(1)}k rpm`:"Fan off"):"";
+  const t=L.cpu_temp;
+  const last=`<a class="tile" href="#${withStorage?"disk":"network"}">${withStorage?`<div class="lb">${ic("drive")}Storage<span class="r">${fmt(d.total)}</span></div><div class="val">${big(d.free)}</div><div class="sub">available · ${Math.round(d.used/d.total*100)}% used</div><div class="foot"><div class="bar" style="height:6px"><i style="width:${d.used/d.total*100}%;background:var(--blue)"></i></div></div>`
+    :`<div class="lb">${ic("down")}Network<span class="r">${rate(L.net_out)} up</span></div><div class="val">${L.net_in==null?"—":big(L.net_in)}<small>/s</small></div><div class="sub">Download speed right now</div>${spark(H,"net_in",C.down,{minHi:20e3})}`}</a>`;
+  return `<div class="g4">
+    <a class="tile" href="#system"><div class="lb">${ic("cpu")}Processor<span class="r">${esc(SY?.host?.chip||"")}</span></div><div class="val">${L.cpu==null?"—":Math.round(L.cpu)}<small>%</small></div><div class="sub">${L.gpu!=null?`Graphics ${L.gpu}%`:"&nbsp;"}${SY?.load?` · load ${SY.load[0].toFixed(1)}`:""}</div>${spark(H,"cpu",C.cpu,{hi:100})}</a>
+    <a class="tile" href="#system"><div class="lb">${ic("memory")}Memory<span class="r">${m?fmtM(m.total):""}</span></div><div class="val">${m?Math.round(m.used/m.total*100):"—"}<small>%</small></div><div class="sub">${m?`${fmtM(m.used)} used · ${fmtM(m.swap_used)} swap`:"&nbsp;"}</div>${spark(H,"mem",C.mem,{hi:100})}</a>
+    <a class="tile" href="#system"><div class="lb">${ic("thermo")}Temperature<span class="r">${fanTxt}</span></div><div class="val" style="${t>=100?"color:var(--red-d)":""}">${t==null?"—":Math.round(t)}<small>°C</small></div><div class="sub">Hottest CPU core${L.cpu_temp_avg?` · average ${Math.round(L.cpu_temp_avg)}°`:""}</div>${spark(H,"cpu_temp",C.temp,{lo:25,hi:105})}</a>
+    ${withStorage===true?last:B?`<a class="tile" href="#system"><div class="lb">${ic("battery")}Battery<span class="r">${esc(B.health||"")}</span></div><div class="val" style="display:flex;align-items:center;gap:10px">${B.percent}<small style="margin-left:-8px">%</small>${battGlyph(B.percent,B.charging)}</div><div class="sub">${B.charging?"Charging":B.plugged?"Plugged in":B.minutes_left?`${dur(B.minutes_left*60)} left`:"On battery"}${B.max_capacity?` · ${B.max_capacity} capacity`:""}</div><div class="foot"><div class="bar" style="height:6px"><i style="width:${B.percent}%;background:${B.percent<=20?"var(--red)":"var(--green)"}"></i></div></div></a>`:last}
+  </div>`;
+}
+function pageHome(){
+  const fi=files(), d=S.disk, safe=fi.filter(i=>i.safety==="safe"&&countable(i)), rev=fi.filter(i=>i.safety==="review"&&countable(i));
+  const toClean=fi.filter(countable), pct=d.free/d.total*100, att=attention(), imp=att.filter(a=>a.imp).length;
+  const verdict=pct>=20?["Healthy","#34c759"]:pct>=10?["Getting low","#ff9500"]:["Critically low","#ff3b30"];
+  const groups=Object.entries(GROUPS).filter(([k])=>S.agents[k]).map(([k,g])=>{ const its=fi.filter(i=>i.agent===k&&countable(i));
+    return `<a class="card" href="#clean/${k}"><span class="corner">${ic(g.icon)}</span><div class="big">${big(sum(its,i=>i.size_bytes))}</div><div class="tt">${g.label}</div><div class="dd">${g.desc}</div><div class="ft"><span>${its.length} items ›</span></div></a>`; }).join("");
+  const fcards=Object.entries(AREAS).map(([k,a])=>{ const it=areaItems(k), old=it.filter(e=>fAge(e)>182*DAY);
+    return `<a class="card" href="#files/${k}"><span class="corner">${ic(a.icon)}</span><div class="big">${FL?.data?big(sum(it,e=>e.size)):"—"}</div><div class="tt">${a.label}</div><div class="dd">${FL?.data?`${it.length} items${old.length?` · ${old.length} older than 6 months`:""}`:"Scanning…"}</div></a>`; }).join("");
+  const h=SY?.host;
+  return `<div class="hero"><h1>${greet()}</h1><p>${h?`${esc(h.name)} · ${esc(h.chip)} · restarted ${ago(SY.boot)} · `:""}${fmt(d.free)} free · ${fmt(freed())} cleaned since the scan</p></div>
+  <div class="panel">
+    <div class="ck-head"><span class="ic">${ic("stetho")}</span><div><h2>Checkup</h2><p>${att.length} things to look at${imp?`, ${imp} important`:""}.<br>${fmt(sum(safe,i=>i.size_bytes))} ready to clear safely · ${fmt(sum(rev,i=>i.size_bytes))} more to review</p></div><span class="sp"></span>
+      <div class="ring">${ring(pct,verdict[1])}<div class="lb">Free space<b>${verdict[0]}</b></div></div></div>
+    <div class="ck-sub">Needs attention <span class="pillc">${att.length}</span></div>
+    ${att.map(a=>`<div class="att">${SI[a.s]}<div class="bd"><b>${esc(a.t)}</b>${a.imp?`<span class="tag imp">Important</span>`:""}<p>${esc(a.d)}</p></div>${attBtn(a.b)}</div>`).join("")}
+    <div class="ck-foot"><span>Everything goes to the Trash first. Undo it from Activity.</span><a class="btn" href="#clean/all">Review All…</a><button class="btn blue" data-cleansafe="1">Clean Safe Items…</button></div>
+  </div>
+  <div class="sh"><h3>Right now</h3><span>Live, every 2 seconds</span><span class="sp"></span><a class="link" href="#system">System details ›</a></div>
+  ${liveTiles(true)}
+  <div class="sh"><h3>Clean up</h3><span>You can free up to ${fmt(sum(toClean,i=>i.size_bytes))}, each folder counted once</span></div>
+  <div class="g2">${groups}</div>
+  <div class="sh"><h3>Your files</h3><span>Sorted by when they arrived</span></div>
+  <div class="g3">${fcards}</div>`;
+}
+
+/* ---------------- system */
+function pageSystem(){
+  if(!SY) return skel("System","Reading sensors…");
+  const h=SY.host||{}, L=SY.live||{}, m=SY.memory||P?.memory, B=SY.battery, sec=SY.security||{}, sl=SY.sleep||{events:[]};
+  const ct=h.core_types||[], cores=L.cores||[], grp=t=>ct.map((x,i)=>[x,i]).filter(([x])=>x===t).map(([,i])=>[cores[i]??0,i]), gav=t=>Math.round(avg(grp(t).map(a=>a[0])));
+  const bars=(v,c,lab)=>`<div class="bars">${v.map(([x,i])=>`<i data-tip="Core ${i+1} · ${lab}|${Math.round(x)}% busy"><b style="height:${Math.max(2,x)}%;background:${c}"></b></i>`).join("")}</div>`;
+  const HS=SY.history||[], pf=v=>Math.round(v)+"%", hasFan=(L.fans||[]).length>0;
+  const th=THERM[SY.thermal]||["Unknown","info"], up=SY.now-SY.boot;
+  const lastWake=sl.events.find(e=>e.kind==="Wake"), lastSleep=sl.events.find(e=>e.kind==="Sleep");
+  const awake=(SY.awake||[]).filter(a=>!(a.name==="powerd"));
+  const T=L.temps||[];
+  const fanRows=(L.fans||[]).map(f=>`<div class="meter"><span>${ic("fan")}Fan${L.fans.length>1?" "+(f.id+1):""}</span><div class="bar"><i style="width:${f.rpm>0?clamp(f.rpm/f.max*100):0}%;background:var(--teal)"></i></div><b>${f.rpm>0?`${Math.round(f.rpm).toLocaleString()} <small>rpm</small>`:"Off"}</b></div>`).join("");
+  const memCard=m?`<div class="panel pad"><div class="ph">${ic("memory")}Memory<span class="sp"></span><span class="t3">${fmtM(m.used)} of ${fmtM(m.total)} in use</span></div>
+      ${segBar([{v:Math.max(0,m.used-m.wired-m.compressed),color:"#6a4ce2",tip:`Apps|${fmtM(Math.max(0,m.used-m.wired-m.compressed))}`},{v:m.wired,color:"#ee7fac",tip:`Kept by macOS|${fmtM(m.wired)} that can't be moved to disk`},{v:m.compressed,color:"#f2a600",tip:`Compressed|${fmtM(m.compressed)}`},{v:Math.max(0,m.total-m.used),color:"#e5e5ea",tip:`Free|${fmtM(m.total-m.used)}`}])}
+      <div class="legend" style="grid-template-columns:auto 1fr auto 1fr;column-gap:18px"><span class="k"><i style="background:#6a4ce2"></i>Apps</span><span class="v">${fmtM(Math.max(0,m.used-m.wired-m.compressed))}</span><span class="k"><i style="background:#ee7fac"></i>Kept by macOS</span><span class="v">${fmtM(m.wired)}</span><span class="k"><i style="background:#f2a600"></i>Compressed</span><span class="v">${fmtM(m.compressed)}</span><span class="k"><i style="background:#e5e5ea"></i>Free</span><span class="v">${fmtM(m.total-m.used)}</span></div>
+      <div class="ph2" style="margin-top:18px">Swap</div>
+      <div class="meter" style="padding-top:0"><span>${fmtM(m.swap_used)} of ${fmtM(m.swap_total)}</span><div class="bar"><i style="width:${m.swap_total?m.swap_used/m.swap_total*100:0}%;background:${m.swap_used>m.total*.25?"var(--orange)":"var(--green)"}"></i></div><b>${m.swap_used>m.total*.25?"High":"Normal"}</b></div>
+      <div class="note" style="margin-top:6px">${m.swap_used>m.total*.25?"macOS is moving memory to disk. Quit apps you don't need.":"Apps have the memory they need."} <a class="link" href="#processes">See what's using it ›</a></div></div>`:`<div class="sk" style="height:240px"></div>`;
+  const secRows=[["FileVault",sec.filevault,"Your disk is encrypted.","Your disk isn't encrypted.",null],
+    ["Firewall",sec.firewall,sec.stealth?"On, and hidden from network scans.":"On. Stealth mode is off.","Incoming connections aren't filtered.","firewall"],
+    ["System Integrity Protection",sec.sip,"macOS system files are protected.","Turned off.",null],
+    ["Gatekeeper",sec.gatekeeper,"Only apps from known developers open without asking.","Any app can open.",null],
+    ["Time Machine",sec.timemachine,sec.last_backup?`Last backup ${esc(sec.last_backup)}.`:"Backups are on.","Not set up. Nothing is backed up.","timemachine"]];
+  const AW={NoIdleSleepAssertion:"Stops idle sleep",PreventUserIdleSystemSleep:"Stops idle sleep",PreventSystemSleep:"Stops all sleep",PreventUserIdleDisplaySleep:"Keeps the display on",NoDisplaySleepAssertion:"Keeps the display on",BackgroundTask:"Background task",NetworkClientActive:"Network activity"};
+  const battery=B?`<div class="panel pad"><div class="ph">${ic("battery")}Battery<span class="sp"></span><span class="t3">${B.charging?"Charging":B.plugged?"Plugged in":"On battery"}</span></div>
+      <div style="display:flex;align-items:center;gap:12px"><div class="big">${B.percent}<small>%</small></div>${battGlyph(B.percent,B.charging)}<span class="sp" style="flex:1"></span>
+        <div style="text-align:right;font-size:12px;color:var(--text-2)">${B.minutes_left?`<b style="color:var(--text);font-size:13px">${dur(B.minutes_left*60)}</b><br>left at this rate`:B.minutes_to_full?`<b style="color:var(--text);font-size:13px">${dur(B.minutes_to_full*60)}</b><br>until full`:B.full?"Fully charged":""}</div></div>
+      <div class="kv" style="margin-top:16px"><span>Health</span><b>${esc(B.health||"—")}</b><span>Maximum capacity</span><b>${esc(B.max_capacity||"—")}</b><span>Charge cycles</span><b>${B.cycles??"—"}</b>
+        <span>${B.plugged?"Charging power":"Power draw"}</span><b>${B.watts!=null?B.watts+" W":"—"}</b>${B.design_mah?`<span>Full charge</span><b>${B.full_mah?.toLocaleString()} of ${B.design_mah.toLocaleString()} mAh</b>`:""}</div>
+      <div class="note">Batteries are rated for about 1,000 cycles. ${B.max_capacity&&parseInt(B.max_capacity)<80?"Below 80% capacity, Apple recommends a service.":"Yours is in good shape."}</div></div>`:"";
+  const restarts=`<div class="panel pad"><div class="ph">${ic("power")}Restarts & sleep</div>
+      <div class="kv"><span>Last restart</span><b>${dayf(SY.boot)} · ${ago(SY.boot)}</b><span>Running for</span><b>${dur(up)}</b>
+        <span>Last woke</span><b>${lastWake?`${when(lastWake.t)} · ${esc(lastWake.why)}`:"—"}</b><span>Last slept</span><b>${lastSleep?`${when(lastSleep.t)} · ${esc(lastSleep.why)}`:"—"}</b>
+        <span>Background wakes, 24 h</span><b>${sl.dark_wakes_24h??"—"}</b></div>
+      <div class="ph2">Keeping your Mac awake</div>
+      ${awake.length?awake.slice(0,4).map(a=>`<div class="ev"><span class="d i-orange">${ic("sun")}</span><span class="w"><b>${esc(a.name)}</b> <span>· ${esc(AW[a.type]||a.type)}${a.reason?` · ${esc(a.reason)}`:""}</span></span><time>${esc(a.for)}</time></div>`).join(""):`<div class="note" style="margin-top:2px">Nothing is stopping your Mac from sleeping.</div>`}
+      ${up>14*DAY?`<div class="note">Restarting every week or two clears leaked memory and finishes updates.</div>`:""}</div>`;
+  const security=`<div class="panel pad"><div class="ph">${ic("shield")}Security & backup</div>
+      ${secRows.map(([n,ok,yes,no,pane])=>`<div class="chk-row">${SI[ok?"ok":pane==="timemachine"?"warn":"imp"]}<div class="bd"><b>${n}</b><span>${ok?yes:no}</span></div>${!ok&&pane?`<button class="btn sm" data-set="${pane}">Open Settings</button>`:""}</div>`).join("")}</div>`;
+  const events=`<div class="panel pad"><div class="ph">${ic("moon")}Recent sleep and wake<span class="sp"></span><span class="t3">from the power log</span></div>${sl.events.slice(0,8).map(e=>`<div class="ev"><span class="d ${e.kind==="Wake"?"i-yellow":"i-indigo"}">${ic(e.kind==="Wake"?"sun":"moon")}</span><span class="w"><b>${e.kind==="Wake"?"Woke":"Slept"}</b> <span>· ${esc(e.why)}</span></span><time>${when(e.t)} · ${ago(e.t)}</time></div>`).join("")||`<div class="note">No events in the log.</div>`}</div>`;
+  return `<div class="hero"><h1>System</h1><p>${esc(h.name||"Mac")} (${esc(h.model||"")}) · ${esc(h.chip||"")} · ${esc(h.memory||"")} · macOS ${esc(h.os||"")}</p></div>
+  <div class="g2">
+    ${chartPanel("c-cpu","cpu","Processor & graphics",`${L.cpu==null?"—":Math.round(L.cpu)}<small>%</small><span class="sub2">graphics ${L.gpu??"—"}%${SY.load?` · load ${SY.load[0].toFixed(1)}`:""}</span>`,HS,[{key:"cpu",name:"Processor",color:C.cpu,f:pf},{key:"gpu",name:"Graphics",color:C.gpu,f:pf}],{ticks:[0,25,50,75,100],tick:v=>v+"%"})}
+    ${chartPanel("c-tmp","thermo","Hottest CPU core",`${L.cpu_temp==null?"—":Math.round(L.cpu_temp)}<small>°C</small>${L.cpu_temp_avg?`<span class="sub2">average ${Math.round(L.cpu_temp_avg)}°</span>`:""}`,HS,[{key:"cpu_temp",name:"Hottest core",color:C.temp,f:v=>Math.round(v)+"°C"}],{pad:4,tick:v=>v+"°"})}
+    ${chartPanel("c-mem","memory","Memory in use",m?`${Math.round(m.used/m.total*100)}<small>%</small><span class="sub2">${fmtM(m.used)} of ${fmtM(m.total)}</span>`:"—",HS,[{key:"mem",name:"Memory",color:C.mem,f:pf}],{ticks:[0,25,50,75,100],tick:v=>v+"%"})}
+    ${hasFan?chartPanel("c-fan","fan","Fan speed",L.fan>0?`${Math.round(L.fan).toLocaleString()}<small>rpm</small>`:`Off<span class="sub2">silent</span>`,HS,[{key:"fan",name:"Fan",color:C.fan,f:v=>v>0?Math.round(v).toLocaleString()+" rpm":"Off"}],{lo:0,minHi:2000,tick:v=>v>=1000?(v/1000)+"k":String(v)})
+      :chartPanel("c-net2","down","Network",`${L.net_in==null?"—":big(L.net_in)}<small>/s</small>`,HS,[{key:"net_in",name:"Download",color:C.down,f:v=>fmt(v)+"/s"},{key:"net_out",name:"Upload",color:C.up,f:v=>fmt(v)+"/s"}],{lo:0,minHi:50e3,tick:v=>v?fmt(v):"0"})}
+  </div>
+  <div class="g2" style="margin-top:12px">
+    <div class="panel pad"><div class="ph">${ic("cpu")}Processor<span class="sp"></span><span class="t3">${ct.length} cores · ${L.cpu==null?"—":Math.round(L.cpu)+"% busy"}</span></div>
+      <div class="cores"><div class="cg" style="flex:${grp("P").length||1}">${bars(grp("P"),"#257de0","Performance")}<div class="cl"><span>Performance</span><b>${gav("P")}%</b></div></div>
+        <div class="cg" style="flex:${grp("E").length||1}">${bars(grp("E"),"#519ced","Efficiency")}<div class="cl"><span>Efficiency</span><b>${gav("E")}%</b></div></div></div>
+      <div class="kv" style="margin-top:18px"><span>Graphics</span><b>${L.gpu??"—"}% busy</b><span>Load average (1, 5, 15 min)</span><b>${(SY.load||[]).map(x=>x.toFixed(2)).join(" · ")}</b>
+        <span>Thermal pressure</span><b style="display:flex;align-items:center;justify-content:flex-end;gap:5px">${SI[th[1]].replace('class="si"','class="si" style="width:13px;height:13px"')}${th[0]}</b></div></div>
+    <div class="panel pad"><div class="ph">${ic("thermo")}Temperatures<span class="sp"></span><span class="t3">hottest · average</span></div>
+      ${T.map(g=>`<div class="meter"><span>${esc(g.label)}</span><div class="bar"><i style="width:${clamp((g.max-20)/(105-20)*100)}%;background:${tcol(g.max)}"></i></div><b>${Math.round(g.max)}° <small>· ${Math.round(g.avg)}°</small></b></div>`).join("")||`<div class="note">No temperature sensors could be read.</div>`}
+      ${fanControl(L)}
+      <div class="note">${L.fans?.length?(L.fan>0?`The fan runs from ${Math.round(L.fans[0].min).toLocaleString()} to ${Math.round(L.fans[0].max).toLocaleString()} rpm.`:"The fan is off. Your Mac is cool enough to run silently."):""} Read from ${L.sensor_count||0} sensors; groups are approximate.</div></div>
+  </div>
+  <div class="g2" style="margin-top:12px">
+    ${energyCard(B)}
+    ${B?battery:memCard}
+  </div>
+  <div class="g2" style="margin-top:12px">
+    ${B?memCard:restarts}
+    ${B?restarts:security}
+  </div>
+  <div class="g2" style="margin-top:12px">
+    ${B?security:events}
+    ${B?events:"<div></div>"}
+  </div>`;
+}
+
+/* ---------------- network */
+const KNOWN_NAMES={ControlCenter:"AirPlay Receiver",rapportd:"Handoff and Continuity",mDNSResponder:"Bonjour (finds devices on your network)",netbiosd:"Windows network names",sharingd:"AirDrop and sharing",
+  "redis-server":"Redis database",adb:"Android Debug Bridge",syslogd:"System log",identityservicesd:"iMessage and FaceTime",remoted:"Device pairing",launchd:"macOS"};
+const KNOWN_PORTS={22:"SSH",80:"Web server",443:"Web server (HTTPS)",3000:"Dev server",3001:"Dev server",4200:"Angular dev server",5000:"AirPlay or dev server",5173:"Vite dev server",
+  5432:"PostgreSQL",3306:"MySQL",27017:"MongoDB",6379:"Redis",8000:"Dev server",8080:"Dev server",8081:"Dev server",9229:"Node debugger",11434:"Ollama"};
+function known(r){ if(r.port===8765&&/^python/i.test(r.name)) return "This dashboard"; return KNOWN_NAMES[r.name]||(r.full_name&&KNOWN_NAMES[r.full_name.split(" ")[0]])||KNOWN_PORTS[r.port]||""; }
+function pageNetwork(){
+  if(!NW) return skel("Network","Reading connections…");
+  const prim=NW.interfaces.find(i=>i.primary)||NW.interfaces[0];
+  let Ls=NW.listening; if(F.q) Ls=Ls.filter(r=>(r.name+" "+r.port+" "+r.addr).toLowerCase().includes(F.q));
+  const exposed=NW.listening.filter(r=>r.scope!=="local"), conns=sum(NW.connections,c=>c.count), inet=sum(NW.connections,c=>c.internet);
+  const maxU=Math.max(1,...NW.usage.map(u=>u.in+u.out));
+  const who=r=>procIcon({app:r.app,ports:[1]});
+  const nm=r=>r.full_name&&r.name.length>=14&&r.full_name.startsWith(r.name)?r.full_name:r.name;
+  const quit=r=>r.protected?`<span class="t3" title="Locked: ${esc(r.protected)}">${ic("lock")}</span>`:`<span class="q"><button class="btn sm" data-kpid="${r.pid}" data-kname="${esc(r.full_name||r.name)}">Quit</button></span>`;
+  return `<div class="hero"><h1>Network</h1><p>${prim?`${esc(prim.name)} · ${esc(prim.ip)}`:"Not connected"}${NW.interfaces.filter(i=>i.kind==="VPN").length?" · VPN connected":""} · Firewall ${NW.firewall?"on":"off"}</p></div>
+  <div class="g31">
+    ${chartPanel("c-net","wave","Network traffic",`${NW.rate.in==null?"—":big(NW.rate.in)}<small>/s</small><span class="sub2">down · ${rate(NW.rate.out)} up</span>`,NW.history,[{key:"in",name:"Download",color:C.down,f:v=>fmt(v)+"/s"},{key:"out",name:"Upload",color:C.up,f:v=>fmt(v)+"/s"}],{lo:0,minHi:50e3,h:176,tick:v=>v?fmt(v):"0"})}
+    <div class="col2">
+    <div class="tile"><div class="lb">${ic("plug")}Open ports</div><div class="val">${NW.listening.length}</div><div class="sub">${exposed.length} reachable from other devices</div><div class="foot"><div class="bar" style="height:6px"><i style="width:${NW.listening.length?exposed.length/NW.listening.length*100:0}%;background:var(--orange)"></i></div></div></div>
+    <div class="tile"><div class="lb">${ic("link")}Connections</div><div class="val">${conns}</div><div class="sub">${NW.connections.length} apps · ${inet} to the internet</div><div class="foot"><div class="bar" style="height:6px"><i style="width:${conns?inet/conns*100:0}%;background:var(--blue)"></i></div></div></div>
+  </div></div>
+  <div class="sh"><h3>Open ports</h3><span>Apps waiting for connections. “Other devices” means anything on your network can try to connect.</span></div>
+  <div class="panel tbl"><table class="tb"><thead><tr><th>App</th><th class="r">Port</th><th>Protocol</th><th>Reachable from</th><th>Address</th><th class="r">PID</th><th></th></tr></thead><tbody>
+    ${Ls.map(r=>`<tr><td><div class="nm">${who(r)}<span>${esc(nm(r))}${known(r)?`<span class="t3" style="display:block;font-size:11px;font-weight:400">${esc(known(r))}</span>`:""}</span></div></td><td class="r port">${r.port}</td><td class="t2">${r.proto}</td>
+      <td>${r.scope==="local"?`<span class="tag gray" style="margin:0">This Mac only</span>`:`<span class="tag caution" style="margin:0">Other devices</span>`}</td><td class="mono t3" style="font-size:11px">${esc(r.addr)}</td><td class="r num t3">${r.pid}</td><td class="r">${quit(r)}</td></tr>`).join("")||`<tr><td colspan="7"><div class="empty">No open ports${F.q?" match":""}.</div></td></tr>`}
+  </tbody></table></div>
+  <div class="g2" style="margin-top:12px">
+    ${livePanel(NW,nm)}
+    <div class="panel"><div class="ck-sub" style="border-top:0">Connected right now <span class="pillc">${NW.connections.length}</span></div>
+      ${NW.connections.slice(0,10).map(c=>`<div class="li" data-tip="${esc(nm(c))}|${esc(c.remotes.slice(0,8).map(r=>(r.host||r.addr)+(r.label&&r.label!==r.host?" · "+r.label:"")).join("|"))}">${procIcon({app:c.app,ports:[1]})}<div class="bd"><b>${esc(nm(c))}</b><span>${c.sites?.length?`${esc(c.sites.slice(0,3).join(", "))}${c.sites.length>3?` and ${c.sites.length-3} more`:""}`:`${c.count} connection${c.count>1?"s":""}${c.internet?` · ${c.internet} to the internet`:" · local only"}`}</span></div><span class="v t2" style="font-weight:500;font-size:12px">${fmt(c.rx)} in</span></div>`).join("")||`<div class="empty">No open connections.</div>`}</div>
+  </div>
+  <div class="g2" style="margin-top:12px">
+    ${devicesPanel()}
+    <div class="panel pad"><div class="ph">${ic("globe")}Data used by apps<span class="sp"></span><span class="t3">since each app started</span></div>
+      <div class="srcs">${NW.usage.slice(0,9).map(u=>`<div class="it"><span>${esc(u.name)}</span><b>${fmt(u.in+u.out)}</b><div class="bar"><i style="width:${u.in/maxU*100}%;background:${C.down}"></i><i style="width:${u.out/maxU*100}%;background:${C.up};margin-left:${u.in&&u.out?2:0}px"></i></div></div>`).join("")}</div>
+      <div class="legend" style="grid-template-columns:auto auto 1fr;margin-top:14px"><span class="k"><i style="background:${C.down}"></i>Downloaded</span><span class="k"><i style="background:${C.up}"></i>Uploaded</span></div></div>
+  </div>
+  <div class="note">Shows ports and connections of apps you run. System services owned by other users need admin rights to inspect.</div>`;
+}
+
+/* ---------------- processes */
+function flaggedRows(){
+  const fl=procFlags().sort((a,b)=>(b.alive.length>0)-(a.alive.length>0)||b.rss-a.rss);
+  return fl.map(({it,alive,rss})=>{ const live=alive.filter(p=>!p.protected);
+    return `<div class="att">${alive.length?(it.safety==="caution"?SI.imp:SI.warn):SI.ok}<div class="bd"><b>${esc(it.title)}</b><span class="tag ${esc(it.safety)}">${SAFETY[it.safety]}</span>
+      <p>${esc(it.why)}</p>${alive.length?`<p class="t3" style="font-size:11.5px">${alive.length} running · ${fmtM(rss)}${it.ports?.length?` · port ${esc(it.ports.join(", "))}`:""}</p>`:""}</div>
+      ${live.length?`<button class="btn sm" data-quit="${esc(it.id)}">Quit</button><button class="btn sm" data-force="${esc(it.id)}" style="color:var(--red-d)">Force Quit</button>`:`<span class="done-l">${ic("check")}Not running</span>`}</div>`; }).join("");
+}
+function pageProcesses(){
+  if(!P) return skel("Processes","Reading processes…");
+  let rows=P.processes.filter(p=>(!PF.mine||p.mine)&&(!PF.hide||!p.protected));
+  if(F.q) rows=rows.filter(p=>(p.name+" "+p.command+" "+p.pid+" "+p.ports.join(" ")).toLowerCase().includes(F.q));
+  const k=PF.sort,dir=PF.dir; rows.sort((a,b)=>k==="name"?dir*a.name.localeCompare(b.name):k==="etime"?dir*(etSec(a.etime)-etSec(b.etime)):dir*((a[k]||0)-(b[k]||0)));
+  const th=(key,l,cls="")=>`<th data-s="${key}" class="${cls}">${l}${k===key?` <span class="arr">${dir<0?"▾":"▴"}</span>`:""}</th>`;
+  const fl=procFlags().filter(f=>f.alive.length);
+  return `<div class="hero"><h1>Processes</h1><p>${P.processes.length} running · ${fl.length?`${fl.length} leftover${fl.length>1?"s":""} flagged by the scan`:"nothing flagged"} · live, every 5 seconds</p></div>
+  <div class="panel"><div class="ck-sub" style="border-top:0">Leftovers <span class="pillc">${fl.length}</span><span class="t3" style="font-weight:400">Stale dev servers, duplicates and heavy apps. Quit lets apps save; Force Quit doesn't.</span></div>${flaggedRows()||`<div class="empty">Nothing flagged.</div>`}</div>
+  <div class="sh"><h3>All processes</h3><span>${rows.length} shown</span><span class="sp"></span><div class="seg"><button data-mine="1" class="${PF.mine?"on":""}">Mine</button><button data-mine="0" class="${!PF.mine?"on":""}">All users</button></div><label class="chk" style="margin-left:10px"><input type="checkbox" class="cb" data-hide="1" ${PF.hide?"checked":""}>Hide locked</label></div>
+  <div class="panel tbl"><table class="tb"><thead><tr>${th("name","Name")}${th("pid","PID","r")}${th("cpu","% CPU","r")}${th("rss","Memory","r")}${th("etime","Uptime","r")}<th>Ports</th><th>Command</th><th></th></tr></thead><tbody>
+  ${rows.slice(0,300).map(p=>`<tr><td><div class="nm">${procIcon(p)}${esc(p.name)}${p.flag?`<span class="tag ${esc(p.flag.safety)}" title="${esc(p.flag.why)}" style="margin-left:2px">Flagged</span>`:""}</div></td>
+    <td class="r num t3">${p.pid}</td><td class="r num" style="${p.cpu>50?"color:var(--red-d);font-weight:600":""}">${p.cpu.toFixed(1)}</td><td class="r num">${fmtM(p.rss)}</td><td class="r t2">${uptime(p.etime)}</td>
+    <td class="mono t2" style="font-size:11px">${esc(p.ports.slice(0,3).join(", "))}</td><td class="cmd" title="${esc(p.command)}">${esc(p.command)}</td>
+    <td class="r">${p.protected?`<span class="t3" title="Locked: ${esc(p.protected)}">${ic("lock")}</span>`:`<span class="q"><button class="btn sm" data-kpid="${p.pid}" data-kname="${esc(p.name)}">Quit</button> <button class="btn sm" style="color:var(--red-d)" data-kpid="${p.pid}" data-kname="${esc(p.name)}" data-ksig="KILL">Force</button></span>`}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+/* ---------------- files */
+function kindIcon(e){ const [n,t]=KIND[e.kind]||KIND.Other; return `<span class="thumb ${t}">${ic(n)}</span>`; }
+function fileThumb(e){ const fb=kindIcon(e); return isPic(e)?`<span class="thumb pic"><img src="/api/thumb?path=${encodeURIComponent(e.path)}" alt="" loading="lazy" onerror="this.parentNode.outerHTML=this.dataset.fb" data-fb="${esc(fb)}"></span>`:fb; }
+function fileMeta(e,area){
+  if(area==="screenshots") return `${esc(e.folder||"")} · ${when(e.created)}`;
+  const t=fTime(e), bits=[];
+  if(area==="downloads"){ bits.push(`Downloaded ${ago(t)}${e.via?` with ${esc(viaName(e.via))}`:""}${e.source?` from ${esc(e.source)}`:""}`); bits.push(opened(e)?`opened ${ago(e.last_used)}`:`<em>never opened</em>`); }
+  else { bits.push(`Added ${ago(t)}`); if(e.modified&&Math.abs(e.modified-t)>DAY) bits.push(`changed ${ago(e.modified)}`); if(e.dir) bits.push(e.kind==="Apps"?"app":"folder"); }
+  return bits.join(" · ");
+}
+function fileRow(e,area){
+  const s=fsel.has(e.path);
+  return `<div class="frow ${s?"sel":""}"><span>${e.can_trash?`<input type="checkbox" class="cb" data-fsel="${esc(e.path)}" ${s?"checked":""} aria-label="Select ${esc(e.name)}">`:""}</span>${e.dir?fileThumb(e):`<span data-preview="${esc(e.path)}">${fileThumb(e)}</span>`}
+    <div style="min-width:0"><div class="ti" title="${esc(e.path)}">${esc(e.name)}${sensitive(e)?`<span class="tag imp" title="The name suggests passwords or keys. Delete it once you no longer need it.">Sensitive</span>`:""}</div><div class="ds">${fileMeta(e,area)}</div></div>
+    <div class="sz">${e.size==null?`<span class="t3" style="font-weight:400">…</span>`:fmt(e.size)}</div>
+    <div class="ac">${e.dir?"":`<button class="ib" title="Preview" data-preview="${esc(e.path)}">${ic("eye")}</button>`}<button class="ib" title="Show in Finder" data-freveal="${esc(e.path)}">${ic("ext")}</button>${e.can_trash?`<button class="btn sm" data-ftrash="${esc(e.path)}">Move to Trash</button>`:`<span class="t3" style="font-size:11.5px" title="Folders on the Desktop are often projects, so they're only opened in Finder from here.">Finder only</span>`}</div></div>`;
+}
+function shotCard(e){
+  const s=fsel.has(e.path);
+  return `<div class="shot ${s?"sel":""}"><div class="im" data-preview="${esc(e.path)}">${isPic(e)?`<img src="/api/thumb?path=${encodeURIComponent(e.path)}" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.fb))" data-fb="${esc(ic(e.kind==="Videos"?"film":"image"))}">`:ic(e.kind==="Videos"?"film":"image")}</div>
+    <input type="checkbox" class="cb" data-fsel="${esc(e.path)}" ${s?"checked":""} aria-label="Select ${esc(e.name)}">
+    <div class="tools"><button title="Preview" data-preview="${esc(e.path)}">${ic("eye")}</button><button title="Show in Finder" data-freveal="${esc(e.path)}">${ic("ext")}</button><button title="Move to Trash" data-ftrash="${esc(e.path)}">${ic("trash")}</button></div>
+    <div class="cap"><b title="${esc(e.name)}">${esc(e.name)}</b><span>${when(e.created)} · ${fmt(e.size)}</span></div></div>`;
+}
+function pageFiles(area){
+  const A=AREAS[area]; if(!A) return pageHome();
+  if(!FL?.data) return skel(A.label,"Scanning your files…");
+  const all=areaItems(area).filter(e=>!e.hidden), list=all.filter(fileMatches);
+  const now=Date.now()/1000, total=sum(all,e=>e.size), oldest=Math.min(...all.map(fTime).filter(Boolean));
+  const never=all.filter(e=>!opened(e)), old6=all.filter(e=>fAge(e)>182*DAY);
+  const byAge=AGES.map(a=>{ const it=all.filter(e=>bucket(e)===a[0]); return {a,n:it.length,size:sum(it,e=>e.size)}; });
+  const kinds=Object.entries(all.reduce((m,e)=>(m[e.kind]=(m[e.kind]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]);
+  const via=Object.entries(all.reduce((m,e)=>(e.via&&(m[viaName(e.via)]=(m[viaName(e.via)]||0)+1),m),{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const src=Object.entries(all.reduce((m,e)=>(e.source&&(m[e.source]=(m[e.source]||0)+1),m),{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const folders=Object.entries(all.reduce((m,e)=>(e.folder&&(m[e.folder]=(m[e.folder]||0)+1),m),{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const side=area==="downloads"?[["Downloaded with",via],["From",src]]:area==="screenshots"?[["Saved in",folders]]:[["Kinds",kinds.slice(0,5)]];
+  const maxS=Math.max(1,...side.flatMap(([,r])=>r.map(x=>x[1])));
+  const stats=area==="downloads"?[[never.length,"never opened",fmt(sum(never,e=>e.size))],[old6.length,"older than 6 months",fmt(sum(old6,e=>e.size))],[all.filter(e=>e.kind==="Installers").length,"installers",fmt(sum(all.filter(e=>e.kind==="Installers"),e=>e.size))]]
+    :area==="screenshots"?[[all.filter(e=>e.kind!=="Videos").length,"screenshots",""],[all.filter(e=>e.kind==="Videos").length,"screen recordings",""],[old6.length,"older than 6 months",""]]
+    :[[all.filter(e=>!e.dir).length,"files",fmt(sum(all.filter(e=>!e.dir),e=>e.size))],[all.filter(e=>e.dir).length,"folders",fmt(sum(all.filter(e=>e.dir),e=>e.size))],[old6.length,"older than 6 months",""]];
+  const selectable=list.filter(e=>e.can_trash), selN=selectable.filter(e=>!fsel.has(e.path)).length;
+  const sorters={oldest:(a,b)=>fTime(a)-fTime(b),newest:(a,b)=>fTime(b)-fTime(a),largest:(a,b)=>(b.size||0)-(a.size||0),name:(a,b)=>a.name.localeCompare(b.name)};
+  const sorted=list.slice().sort(sorters[FF.sort]);
+  const grouped=FF.sort==="oldest"||FF.sort==="newest";
+  const order=FF.sort==="newest"?AGES:AGES.slice().reverse();
+  const groups=grouped?order.map(a=>({a,items:sorted.filter(e=>bucket(e)===a[0])})).filter(g=>g.items.length):[{a:null,items:sorted}];
+  const grid=area==="screenshots"&&FF.view==="grid";
+  const m0=new Date(); m0.setDate(1); m0.setHours(0,0,0,0);
+  const months=[...Array(12)].map((_,i)=>new Date(m0.getFullYear(),m0.getMonth()-11+i,1));
+  const mrows=months.map((d,i)=>{ const a=d/1000, b=months[i+1]?months[i+1]/1000:Infinity, it=all.filter(e=>{ const t=fTime(e); return t>=a&&t<b; });
+    return {label:d.toLocaleString("en-GB",{month:"short"}),v:it.length,tip:`${d.toLocaleString("en-GB",{month:"long",year:"numeric"})}|${it.length} item${it.length===1?"":"s"} · ${fmt(sum(it,e=>e.size))}`}; });
+  const before=all.filter(e=>fTime(e)<months[0]/1000).length;
+  const arrivals=`<div class="panel pad chart" style="margin-bottom:16px"><div class="chd"><div><div class="lbl">${ic("calendar")}${area==="screenshots"?"Taken":"Arrived"} each month</div><div class="t3" style="font-size:12px;margin-top:3px">Last 12 months${before?` · ${before} older item${before===1?"":"s"} not shown`:""}. Hover a column for details.</div></div></div>${colChart(mrows,"#257de0",{h:104,title:"Items per month",val:v=>v})}</div>`;
+  const body=!sorted.length?`<div class="panel"><div class="empty"><div class="ok">${ic("check")}</div><b>${all.length?"Nothing matches":"Nothing here"}</b>${all.length?"Try other filters.":""}</div></div>`
+    :grid?groups.map(g=>`${g.a?`<div class="gh"><i style="background:${g.a[3]}"></i>${g.a[1]}<span>${g.items.length} · ${fmt(sum(g.items,e=>e.size))}</span></div>`:""}<div class="shots">${g.items.map(shotCard).join("")}</div>`).join("")
+    :`<div class="panel">${groups.map(g=>`${g.a?`<div class="grp"><i style="background:${g.a[3]}"></i>${g.a[1]}<span>${g.items.length} · ${fmt(sum(g.items,e=>e.size))}</span></div>`:""}${g.items.map(e=>fileRow(e,area)).join("")}`).join("")}</div>`;
+  return `<div class="hero"><div class="row"><div><h1>${A.label}</h1><p>${all.length} items · ${fmt(total)}${isFinite(oldest)?` · oldest from ${dayf(oldest)}`:""}${area==="screenshots"?` · new ones save to ${esc(FL.data.screenshot_location)}`:""}</p></div><span class="sp"></span>
+    <button class="btn" data-rescan="1" ${FL.running?"disabled":""}>${ic("refresh")}${FL.running?"Scanning…":"Rescan"}</button>${selN?`<button class="btn" data-fselall="1">Select ${selN} Shown</button>`:""}</div></div>
+  <div class="panel pad ov" style="margin-bottom:16px">
+    <div><div style="display:flex;align-items:baseline;gap:10px"><div class="big">${big(total)}</div><span class="t2">in ${all.length} items</span></div>
+      <div class="agebar">${byAge.map(x=>x.size?`<i data-tip="${x.a[1]}|${x.n} item${x.n===1?"":"s"} · ${fmt(x.size)}" style="width:${x.size/total*100}%;background:${x.a[3]}"></i>`:"").join("")}</div>
+      <div class="agelg">${byAge.map(x=>`<button data-fage="${x.a[0]}" class="${FF.age===x.a[0]?"on":""}"><span class="k"><i style="background:${x.a[3]}"></i>${x.a[1]}</span><span class="n">${x.n}</span><span class="s">${fmt(x.size)}</span></button>`).join("")}</div>
+      <div class="ovst">${stats.map(([n,l,s])=>`<div><b>${n}</b><span>${l}${s?` · ${s}`:""}</span></div>`).join("")}</div></div>
+    <div>${side.map(([t,r])=>`<div class="ph2" style="margin-top:0">${t}</div><div class="srcs" style="margin-bottom:16px">${r.map(([k,n])=>`<div class="it"><span>${esc(k)}</span><b>${n}</b><div class="bar"><i style="width:${n/maxS*100}%;background:var(--blue)"></i></div></div>`).join("")||`<span class="t3" style="font-size:12px">—</span>`}</div>`).join("")}</div>
+  </div>
+  ${arrivals}
+  <div class="ctrl"><div class="chips"><button class="cf ${FF.kind==="all"?"on":""}" data-fkind="all">All <span class="n">${all.length}</span></button>${kinds.map(([k,n])=>`<button class="cf ${FF.kind===k?"on":""}" data-fkind="${esc(k)}">${ic((KIND[k]||KIND.Other)[0])}${esc(k)} <span class="n">${n}</span></button>`).join("")}</div>
+    <span class="sp"></span>${FF.sens?`<button class="cf on" data-fsens="0">Sensitive files ${ic("x")}</button>`:""}${FF.age!=="any"?`<button class="cf on" data-fage="any">${FF.age==="6m+"?"Older than 6 months":AGES.find(a=>a[0]===FF.age)?.[1]} ${ic("x")}</button>`:""}
+    ${area==="downloads"?`<label class="chk"><input type="checkbox" class="cb" data-fnever="1" ${FF.never?"checked":""}>Never opened</label>`:""}
+    <div class="seg">${[["oldest","Oldest"],["newest","Newest"],["largest","Largest"],["name","Name"]].map(([k,l])=>`<button data-fsort="${k}" class="${FF.sort===k?"on":""}">${l}</button>`).join("")}</div>
+    ${area==="screenshots"?`<div class="seg"><button data-fview="grid" class="${FF.view==="grid"?"on":""}" title="Grid">${ic("grid")}</button><button data-fview="list" class="${FF.view==="list"?"on":""}" title="List">${ic("list")}</button></div>`:""}</div>
+  ${body}`;
+}
+
+/* ---------------- clean up */
+function rowHtml(it,showGroup){
+  const parent=it.nested_in&&S.items.find(x=>x.id===it.nested_in), done=DONE.has(it.state);
+  const meta=[];
+  if(showGroup&&GROUPS[it.agent]) meta.push(`<span class="tag gray" style="margin:0">${GROUPS[it.agent].label}</span>`);
+  if(it.app_running&&isOpen(it)) meta.push(`<span class="tag caution" style="margin:0">App is running, quit it first</span>`);
+  if(it.state_note) meta.push(`<span class="tag review" style="margin:0">${esc(it.state_note)}</span>`);
+  if(parent) meta.push(`<span class="tag gray" style="margin:0">Inside ${esc(parent.title)}</span>`);
+  if(it.action==="command"&&isOpen(it)) meta.push(`<span class="tag gray mono" style="margin:0" title="${esc(S.commands[it.command_id]?.desc)}">${esc(S.commands[it.command_id]?.argv||"")}</span>`);
+  const changed=!done&&it.measured_at&&it.scan_size_bytes!=null&&Math.abs(it.scan_size_bytes-it.size_bytes)>1e6;
+  const whenS=it.last_used?"Used "+ago(it.last_used):it.last_modified?"Changed "+ago(it.last_modified):"";
+  let act;
+  if(it.state==="in_trash") act=`<span class="done-l">${ic("check")}In Trash</span>${it.last_action?.undoable?`<button class="btn sm" data-undo="${esc(it.last_action.log_id)}">Undo</button>`:""}`;
+  else if(done) act=`<span class="done-l">${ic("check")}${it.state==="removed"?"Removed":"Cleaned"}</span>`;
+  else if(it.state==="blocked") act=`<span class="t3" style="font-size:12px;display:inline-flex;gap:4px;align-items:center">${ic("lock")}Locked</span>`;
+  else if(it.state==="info") act=`<span class="t3" style="font-size:12px">Info only</span>`;
+  else act=`<button class="btn sm" data-act="${esc(it.id)}">${it.action==="trash"?"Move to Trash":it.action==="empty_dir"?"Empty Folder":it.state==="ran"?"Run Again…":"Run Cleanup…"}</button>`;
+  const tools=it.path&&it.exists!==false?`<button class="ib" title="Show in Finder" data-reveal="${esc(it.id)}">${ic("ext")}</button><button class="ib" title="Measure again" data-resize="${esc(it.id)}">${ic("refresh")}</button>`:"";
+  return `<div class="row ${done?"done":""} ${sel.has(it.id)?"sel":""}">
+    <span>${canSel(it)?`<input type="checkbox" class="cb" data-sel="${esc(it.id)}" ${sel.has(it.id)?"checked":""} aria-label="Select ${esc(it.title)}">`:""}</span>
+    ${itemIcon(it)}
+    <div style="min-width:0"><div class="ti" title="${esc(it.title)}">${esc(it.title)}<span class="tag ${esc(it.safety)}">${SAFETY[it.safety]||esc(it.safety)}</span></div>
+      <div class="ds">${esc(it.why)}</div>${it.path?`<div class="pt" title="${esc(it.path)}">${esc(it.path)}${whenS?` · ${esc(whenS)}`:""}</div>`:""}${meta.length?`<div class="meta">${meta.join("")}</div>`:""}</div>
+    <div class="sz">${done?(it.scan_size_bytes?fmt(it.scan_size_bytes):"—"):fmt(it.size_bytes)}${done&&it.scan_size_bytes?"<span>freed</span>":changed?`<span>was ${fmt(it.scan_size_bytes)}</span>`:""}</div>
+    <div class="ac">${tools}${act}</div></div>`;
+}
+function visible(it){
+  if(!F.info&&it.state==="info") return false;
+  if(!F.done&&(DONE.has(it.state)||it.exists===false)) return false;
+  if(F.safety!=="all"&&it.safety!==F.safety) return false;
+  if(F.q){ const h=(it.title+" "+(it.path||"")+" "+(it.why||"")).toLowerCase(); if(!h.includes(F.q)) return false; }
+  return true;
+}
+function pageClean(g){
+  const all=g==="all", G=GROUPS[g]||{label:"All junk",desc:"Everything the scan found, across every area."};
+  const pool=files().filter(i=>all||i.agent===g);
+  const base=pool.filter(i=>(F.info||i.state!=="info")&&(F.done||!(DONE.has(i.state)||i.exists===false))&&(!F.q||(i.title+" "+(i.path||"")+" "+(i.why||"")).toLowerCase().includes(F.q)));
+  const list=pool.filter(visible).sort((a,b)=>(DONE.has(a.state)-DONE.has(b.state))||((b.size_bytes||0)-(a.size_bytes||0)));
+  const tot=sum(pool.filter(countable),i=>i.size_bytes), cleaned=pool.filter(i=>DONE.has(i.state)).length;
+  const selSafe=list.filter(i=>i.safety==="safe"&&canSel(i));
+  return `<div class="hero"><div class="row"><div><h1>${G.label}</h1><p>${G.desc} ${fmt(tot)} to clean in ${pool.filter(countable).length} items${cleaned?` · ${cleaned} already cleaned`:""}.</p></div><span class="sp"></span>
+    ${selSafe.length?`<button class="btn" data-selsafe="1">Select ${selSafe.length} Safe</button>`:""}</div></div>
+  <div class="ctrl"><div class="seg">${["all","safe","review","caution"].map(s=>`<button data-saf="${s}" class="${F.safety===s?"on":""}">${s==="all"?"All":SAFETY[s]} <span class="n">${s==="all"?base.length:base.filter(i=>i.safety===s).length}</span></button>`).join("")}</div>
+    <span class="sp"></span><label class="chk"><input type="checkbox" class="cb" data-f="done" ${F.done?"checked":""}>Show cleaned</label><label class="chk"><input type="checkbox" class="cb" data-f="info" ${F.info?"checked":""}>Show info only</label></div>
+  <div class="panel">${list.length?list.map(i=>rowHtml(i,all)).join(""):`<div class="empty"><div class="ok">${ic("check")}</div><b>${F.q?"No matches":"All clean"}</b>${F.q?"Try a different search.":"Nothing left here for these filters."}</div>`}</div>`;
+}
+
+/* ---------------- manage */
+function pageStartup(){
+  const su=S.items.filter(i=>i.category==="startup");
+  return `<div class="hero"><div class="row"><div><h1>Startup items</h1><p>Launch agents that start programs when you log in. Removing one stops it at the next login.</p></div><span class="sp"></span><button class="btn" data-set="loginitems">${ic("ext")}Login Items Settings</button></div></div>
+  <div class="panel">${su.map(it=>rowHtml(it,false)).join("")||`<div class="empty"><b>None found</b></div>`}</div>`;
+}
+function bars(rows,color){ const max=rows[0]?.bytes||1; return `<div class="bl">${rows.map(r=>`<div class="it" title="${esc(r.path||"")}"><div class="top"><span>${esc(r.label)}</span><b>${fmt(r.bytes)}</b></div><div class="bar"><i style="width:${Math.max(.6,r.bytes/max*100)}%;background:${color}"></i></div></div>`).join("")}</div>`; }
+function pageDisk(){
+  const s=S.agents.disk_overview?.summary; if(!s) return `<div class="hero"><h1>Disk usage</h1><p>The disk scan isn't available.</p></div>`;
+  const live=r=>({...r,bytes:S.breakdown_sizes[r.path]??r.bytes});
+  const br=(s.breakdown||[]).filter(r=>r.path).map(live).sort((a,b)=>b.bytes-a.bytes);
+  br.push({label:"System, other volumes & unreadable",bytes:Math.max(0,S.disk.used-sum(br,r=>r.bytes))});
+  const SLOTS=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17"], order=(s.breakdown||[]).filter(r=>r.path).map(r=>r.path);
+  const colOf=r=>{ const i=r.path?order.indexOf(r.path):-1; return i<0?"#c7c7cc":i<6?SLOTS[i]:"#aeaeb2"; }, ink=c=>["#f2a600","#ee7fac","#c7c7cc","#aeaeb2","#ededf1"].includes(c)?"#1d1d1f":"#fff";
+  const tot=S.disk.total;
+  const hb=(s.home_breakdown||[]).map(live).sort((a,b)=>b.bytes-a.bytes).slice(0,14), lb=(s.library_breakdown||[]).map(live).sort((a,b)=>b.bytes-a.bytes).slice(0,14);
+  return `<div class="hero"><h1>Disk usage</h1><p>${fmt(S.disk.used)} used of ${fmt(tot)} · ${fmt(freed())} cleaned since the scan</p></div>
+  <div class="panel pad"><div class="ph">${ic("drive")}Macintosh HD<span class="sp"></span><span class="big" style="font-size:22px">${big(S.disk.free)}</span><span class="t3">available</span></div>
+    ${segBar([...br.map(r=>({v:r.bytes,color:colOf(r),ink:ink(colOf(r)),label:Math.round(r.bytes/tot*100)+"%",tip:`${r.label}|${fmt(r.bytes)} · ${(r.bytes/tot*100).toFixed(1)}% of the disk`})),{v:S.disk.free,color:"#ededf1",ink:"#6e6e73",label:"Free",tip:`Available|${fmt(S.disk.free)}`}],"tall")}
+    <div class="legend" style="grid-template-columns:auto 1fr auto 1fr;column-gap:22px;margin-top:14px">${br.map((r,i)=>`<span class="k"><i style="background:${colOf(r)}"></i>${esc(r.label.replace(/\s*\(.*\)$/,""))}</span><span class="v">${fmt(r.bytes)}</span>`).join("")}<span class="k"><i style="background:#ededf1;box-shadow:inset 0 0 0 1px #d1d1d6"></i>Available</span><span class="v">${fmt(S.disk.free)}</span></div></div>
+  <div class="g2" style="margin-top:12px"><div class="panel pad"><div class="ph">${ic("home")}Home folder</div>${bars(hb,"#257de0")}</div><div class="panel pad"><div class="ph">${ic("folder")}App data in ~/Library</div>${bars(lb,"#257de0")}</div></div>`;
+}
+function actRow(a){
+  const s=!a.ok?"x":a.op.includes("kill")?"power":a.op==="command"||a.op==="brew"?"term":a.op==="purge"?"trash":"check";
+  const tone=!a.ok?"i-red":a.op.includes("kill")?"i-orange":a.op==="command"||a.op==="purge"||a.op==="brew"?"i-purple":"i-green";
+  const st=a.undone?"Restored":a.purged?(a.purged_by==="Trash emptied"?"Trash emptied":"Deleted"):(a.moved?.length?"In Trash":"");
+  return `<div class="li" style="align-items:flex-start"><span class="icn ${tone}" style="width:28px;height:28px;border-radius:50%">${ic(s)}</span><div class="bd"><b style="white-space:normal">${esc(a.title||a.op)}${st?`<span class="tag ${st==="In Trash"?"blue":"gray"}">${st}</span>`:""}</b><span>${esc(a.message||"")} · ${esc(ago(a.epoch||a.ts))}${a.bytes?` · ${fmt(a.bytes)}`:""}</span>
+    ${a.path?`<span class="mono t3" style="font-size:10.5px">${esc(a.path)}</span>`:""}${a.errors?.length?`<details><summary class="t3" style="font-size:12px;cursor:pointer">${a.errors.length} problem(s)</summary><pre class="mono" style="font-size:11px;white-space:pre-wrap;background:var(--card);padding:8px;border-radius:8px">${esc(a.errors.join("\n"))}</pre></details>`:""}
+    ${a.output?`<details><summary class="t3" style="font-size:12px;cursor:pointer">Output</summary><pre class="mono" style="font-size:11px;white-space:pre-wrap;background:var(--card);padding:8px;border-radius:8px;max-height:200px;overflow:auto">${esc(a.output)}</pre></details>`:""}</div>
+    ${a.moved?.length&&!a.undone&&!a.purged?`<button class="btn sm" data-undo="${esc(a.log_id)}" style="opacity:1">${ic("undo")}Undo</button>`:""}</div>`;
+}
+function pageActivity(){
+  const a=S.actions.slice().reverse();
+  const inTrash=a.filter(x=>x.moved?.length&&!x.undone&&!x.purged);
+  return `<div class="hero"><h1>Activity</h1><p>${a.length} actions · ${inTrash.length} still in the Trash and can be restored.</p></div><div class="panel">${a.length?a.map(actRow).join(""):`<div class="empty"><b>No activity yet</b>Everything you do here is listed.</div>`}</div>`;
+}
+const AGENT={processes:"Processes",app_caches:"App & browser caches",dev:"Developer tools",temp_junk:"Temp, logs & downloads",disk_overview:"Disk breakdown & large files"};
+function pageNotes(){
+  return `<div class="hero"><h1>Scan notes</h1><p>What each scan covered, and what it couldn't read.</p></div>`+S.expected_agents.map(k=>{ const g=S.agents[k]; if(!g) return "";
+    return `<div class="panel" style="margin-bottom:12px"><div class="ck-sub" style="border-top:0">${AGENT[k]}<span class="t3" style="font-weight:400">· scanned ${esc(ago(g.scanned_at))} · ${g.count} items</span></div>
+      <ul style="margin:0;padding:12px 20px 14px 36px;color:var(--text-2);font-size:12.5px">${(g.notes||[]).map(n=>`<li style="margin:3px 0">${esc(n)}</li>`).join("")}</ul></div>`; }).join("");
+}
+
+/* ---------------- render */
+/* ---------------- more: apps, updates, docker, home scan, devices, energy, fan, preview */
+IC.eye='<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+IC.copy='<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+IC.wifi='<path d="M2 8.8a15 15 0 0 1 20 0M5 12.4a10 10 0 0 1 14 0M8.5 15.9a5 5 0 0 1 7 0"/><circle cx="12" cy="19.4" r=".9"/>';
+IC.zap='<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>';
+IC.apps='<rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/>';
+IC.dup='<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>';
+IC.update='<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M8 12.5l4 4 4-4"/>';
+IC.hourglass='<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>';
+const XD={}, XF={appSort:"size",energy:"now",dupN:30,oldSort:"size",oldAge:"3m",oldSize:"10"};
+const JOBROUTE={apps:"apps",updates:"updates",brew:"brew",docker:"docker",dups:"homescan",old:"homescan"};
+async function loadX(n){ try{ XD[n]=await api("/api/"+n); }catch(e){ return; } render(); }
+async function xRescan(job){ try{ await api("/api/x/rescan",{job}); toast("Checking again…","info"); setTimeout(()=>loadX(job),500); }catch(e){ toast(e.message,"err"); } }
+const hsMsg=J=>J?.error?esc(J.error):J?.progress?.phase?`${esc(J.progress.phase)}${J.progress.files?` · ${J.progress.files.toLocaleString()} files so far`:""}${J.progress.total?` · ${J.progress.done} of ${J.progress.total}`:""}`:"Looking through your home folder…";
+const updCount=()=>{ const u=XD.updates?.data; return u?(u.macos||[]).length+(u.brew||[]).length+(u.appstore||[]).length:0; };
+
+/* ---- preview */
+async function openPreview(path){
+  let info; try{ info=await api("/api/preview?path="+encodeURIComponent(path)); }catch(e){ return toast(e.message,"err"); }
+  const src=k=>`/api/${k}?path=${encodeURIComponent(path)}${k==="raw"?`&k=${TOKEN}`:""}`;
+  const body=info.kind==="image"?`<img src="${src("raw")}" alt="">`:info.kind==="pdf"?`<iframe src="${src("raw")}" title="${esc(info.name)}"></iframe>`
+    :info.kind==="video"?`<video src="${src("raw")}" controls autoplay muted playsinline></video>`:info.kind==="audio"?`<div class="pv-audio">${ic("music")}<audio src="${src("raw")}" controls autoplay></audio></div>`
+    :info.kind==="text"?`<pre class="pv-text"></pre>`:`<img src="${src("ql")}" alt="">`;
+  const b=document.createElement("div"); b.className="pv-back";
+  b.innerHTML=`<div class="pv" role="dialog" aria-modal="true" aria-label="Preview of ${esc(info.name)}"><div class="pv-h"><div class="t"><b>${esc(info.name)}</b><span>${fmt(info.size)} · changed ${ago(info.modified)}</span></div><button class="btn sm" data-pvopen="1">${ic("ext")}Open</button><button class="btn sm" data-pvrev="1">Show in Finder</button><button class="ib" data-pvx="1" title="Close (Esc)">${ic("x")}</button></div><div class="pv-b ${info.kind}">${body}</div></div>`;
+  if(info.kind==="text") b.querySelector(".pv-text").textContent=info.text+(info.truncated?"\n\n… only the first 200 KB is shown":"");
+  const im=b.querySelector(".pv-b.quicklook img"); if(im) im.onerror=()=>{ const d=document.createElement("div"); d.className="empty"; d.textContent="Quick Look can't show this file. Use Open instead."; im.replaceWith(d); };
+  const close=()=>{ b.remove(); document.removeEventListener("keydown",kd); }, kd=e=>{ if(e.key==="Escape") close(); };
+  b.addEventListener("click",e=>{ if(e.target===b||e.target.closest("[data-pvx]")) return close();
+    if(e.target.closest("[data-pvopen]")) api("/api/x/open",{path}).catch(er=>toast(er.message,"err"));
+    if(e.target.closest("[data-pvrev]")) api("/api/x/reveal",{path}).catch(er=>toast(er.message,"err")); });
+  document.addEventListener("keydown",kd); document.body.appendChild(b); b.querySelector("[data-pvx]").focus();
+}
+
+/* ---- trash for apps and home-scan files */
+async function xTrash(kind,paths,items,title,extra=""){
+  const html=`<p>${paths.length===1?"This moves":"These move"} to the Trash. You can undo it from Activity until the Trash is emptied.</p>${extra}<div class="box">${items.slice(0,40).map(e=>`<div><span>${esc(e.name)}</span><b class="num">${e.size==null?"":fmt(e.size)}</b></div>`).join("")}${items.length>40?`<div><span class="t3">and ${items.length-40} more</span></div>`:""}</div>`;
+  if(!await sheet({title,html,ok:"Move to Trash"})) return;
+  try{ const r=await api("/api/x/trash",{kind,paths}); paths.forEach(p=>fsel.delete(p));
+    toast(r.ok?`Moved ${r.moved} item${r.moved===1?"":"s"} to the Trash`:`Couldn't move: ${(r.errors||[])[0]||"unknown error"}`,r.ok?"ok":"err"); }
+  catch(e){ toast(e.message,"err"); }
+  loadX(kind==="app"?"apps":"homescan"); loadState();
+}
+function homeItems(){ const d=XD.homescan?.data; return new Map([...(d?.old||[]),...(d?.dups||[]).flatMap(g=>g.items)].map(e=>[e.path,e])); }
+function xTrashSel(){ const m=homeItems(), it=[...fsel].map(p=>m.get(p)).filter(Boolean); if(!it.length) return;
+  xTrash("home",it.map(e=>e.path),it.map(e=>({name:e.name,size:e.size})),it.length===1?`Move “${it[0].name}” to the Trash?`:`Move ${it.length} files (${fmt(sum(it,e=>e.size))}) to the Trash?`); }
+function xTrashOne(p){ const e=homeItems().get(p); if(e) xTrash("home",[p],[{name:e.name,size:e.size}],`Move “${e.name}” to the Trash?`); }
+function appTrash(p){ const a=(XD.apps?.data?.apps||[]).find(x=>x.path===p); if(!a) return;
+  xTrash("app",[p],[{name:a.name,size:a.size}],`Move ${a.name} to the Trash?`,`<p>Its settings and caches in your Library folder stay. Apps installed for all users may need your password in Finder instead.</p>`); }
+function dupKeep(keep){ const g=(XD.homescan?.data?.dups||[]).find(g=>g.items.some(i=>i.path===keep)); if(!g) return;
+  const k=g.items.find(i=>i.path===keep), rm=g.items.filter(i=>i.path!==keep);
+  xTrash("home",rm.map(i=>i.path),rm.map(i=>({name:`${i.dir}/${i.name}`,size:i.size})),`Keep the copy in ${k.dir} and move ${rm.length===1?"the other":`the other ${rm.length}`} to the Trash?`); }
+async function dockerRm(kind,id,name){
+  const what={image:"image",volume:"volume",container:"container","build-cache":"the build cache"}[kind];
+  const warn=kind==="volume"?"Everything stored in this volume is deleted for good. Databases usually keep their data in volumes.":kind==="image"?"Docker downloads it again the next time something needs it.":kind==="build-cache"?"The next builds will be slower while the cache fills again.":"Its files are deleted. The image stays.";
+  if(!await sheet({title:kind==="build-cache"?"Clear the Docker build cache?":`Remove ${what} “${name}”?`,html:`<p>${warn}</p><div class="warn">${ic("alert")}<span>This doesn't go to the Trash and can't be undone.</span></div>`,ok:"Remove",kind:"red"})) return;
+  try{ const r=await api("/api/docker/rm",{kind,id,confirm:true}); toast(r.ok?"Removed":r.message||"Done"); }catch(e){ toast(e.message,"err"); }
+  setTimeout(()=>loadX("docker"),900);
+}
+
+/* ---- fan */
+function pollFan(n=0){ setTimeout(async()=>{ await loadX("fan"); if(XD.fan?.pending&&n<180) pollFan(n+1); else if(XD.fan?.error&&XD.fan.error!=="Cancelled") toast(XD.fan.error,"err"); },1000); }
+async function setFan(mode){
+  const name={auto:"Auto",low:"Low",mid:"Mid",max:"Max"}[mode];
+  if(mode!=="auto"&&!XD.fan?.helper&&!await sheet({title:`Set the fan to ${name}?`,html:`<p>macOS asks for your password once, to start a small helper that can change the fan speed.</p><p>The helper only accepts Auto, Low, Mid and Max. It hands control back to macOS when you choose Auto, when you close this dashboard, or if the processor reaches 95 °C on Low or Mid.</p>`,ok:"Continue"})) return;
+  try{ XD.fan=await api("/api/fan",{mode}); render(); }catch(e){ return toast(e.message,"err"); }
+  pollFan();
+}
+function fanControl(L){
+  const f=(L.fans||[])[0]; if(!f) return "";
+  const FS=XD.fan||{}, cur=FS.helper?FS.mode:"auto", rpm=p=>Math.round((f.min+(f.max-f.min)*p)/50)*50;
+  const tips={auto:"Auto|macOS decides",low:`Low|About ${rpm(0).toLocaleString()} rpm`,mid:`Mid|About ${rpm(.5).toLocaleString()} rpm`,max:`Max|About ${rpm(1).toLocaleString()} rpm, loud`};
+  return `<div class="fanctl"><span class="fi ${L.fan>0?"on":""}">${ic("fan")}</span><div class="fl"><b>Fan ${L.fan>0?`${Math.round(L.fan).toLocaleString()} rpm`:"off"}</b><span>${FS.pending?"Waiting for your password…":cur!=="auto"?"Set by you. Back to Auto when the dashboard closes.":"Automatic, controlled by macOS"}</span></div>
+    <div class="seg">${["auto","low","mid","max"].map(k=>`<button data-fan="${k}" data-tip="${tips[k]}" class="${cur===k?"on":""}" ${FS.pending?"disabled":""}>${{auto:"Auto",low:"Low",mid:"Mid",max:"Max"}[k]}</button>`).join("")}</div></div>
+    ${FS.note?`<div class="note" style="color:var(--orange-d);margin-top:8px">${esc(FS.note)}</div>`:""}`;
+}
+
+/* ---- energy */
+function energyCard(B){
+  const EJ=XD.energy?.data, mode=XF.energy, rows=EJ?(mode==="avg"?EJ.avg:EJ.now).filter(r=>r.power>=.5).slice(0,8):[], mx=Math.max(1,...rows.map(r=>r.power));
+  return `<div class="panel pad"><div class="ph">${ic("zap")}Using the most energy<span class="sp"></span><div class="seg"><button data-energy="now" class="${mode==="now"?"on":""}">Now</button><button data-energy="avg" class="${mode==="avg"?"on":""}">Average</button></div></div>
+    ${EJ?`<div class="hbars">${rows.map(r=>`<div class="hb" data-tip="${esc(r.name)}|Energy impact ${r.power.toFixed(1)}${r.procs>1?` · ${r.procs} processes`:""}">${procIcon({app:r.app},"icn sm")}<span class="n">${esc(r.name)}</span><span class="tr"><i style="width:${r.power/mx*100}%"></i></span><b>${r.power.toFixed(1)}</b></div>`).join("")||`<div class="note" style="margin:0">Nothing is using much energy right now.</div>`}</div>
+    <div class="note">Energy impact, the measure Activity Monitor uses${mode==="avg"?`, averaged over ${EJ.samples} sample${EJ.samples===1?"":"s"} since ${ago(EJ.since)}`:", over the last second"}. ${B&&!B.plugged?"You're on battery, so these drain it the most.":"Higher numbers drain the battery faster when you're unplugged."}</div>`:`<div class="sk" style="height:220px"></div>`}</div>`;
+}
+
+/* ---- network extras */
+function livePanel(NW,nm){
+  const LA=NW.live_apps||[], mx=Math.max(1,...LA.map(r=>r.in+r.out));
+  return `<div class="panel pad"><div class="ph">${ic("wave")}Live speed per app<span class="sp"></span><span class="t3">every few seconds</span></div>
+    ${LA.length?`<div class="hbars">${LA.slice(0,8).map(r=>`<div class="hb hb2" data-tip="${esc(nm(r))}|Download ${rate(r.in)}|Upload ${rate(r.out)}">${procIcon({app:r.app,ports:[1]},"icn sm")}<span class="n">${esc(nm(r))}</span><span class="tr st">${r.in?`<i style="width:${r.in/mx*100}%;background:${C.down}"></i>`:""}${r.out?`<i style="width:${r.out/mx*100}%;background:${C.up}"></i>`:""}</span><b><span class="t3">↓</span> ${rate(r.in)}<br><span class="t3">↑</span> ${rate(r.out)}</b></div>`).join("")}</div>
+      <div class="lgd" style="margin:14px 0 0"><span><i class="sq" style="background:${C.down}"></i>Download</span><span><i class="sq" style="background:${C.up}"></i>Upload</span></div>`
+    :`<div class="note" style="margin-top:2px">${NW.live_apps?"No app is sending or receiving right now.":"Measuring…"}</div>`}</div>`;
+}
+function devicesPanel(){
+  const DV=XD.devices, dv=DV?.data?.devices||[];
+  const icn=d=>d.router?"wifi":d.me?"monitor":/Apple|AirPlay|Computer|hub/.test(d.kind||"")?"phone":/Printer/.test(d.kind||"")?"file":/Speaker|Cast/.test(d.kind||"")?"music":"globe";
+  return `<div class="panel"><div class="ck-sub" style="border-top:0">Devices on your network <span class="pillc">${dv.length}</span><span style="flex:1"></span><button class="btn sm" data-finddev="1" ${DV?.running?"disabled":""}>${DV?.running?`<span class="spin"></span>Looking…`:"Find Devices"}</button></div>
+    ${dv.map(d=>`<div class="li" ${d.mac?`data-tip="${esc(d.name||d.ip)}|Hardware address ${esc(d.mac)}${d.private?"|Private address: changes per network":""}"`:""}><span class="icn i-gray">${ic(icn(d))}</span><div class="bd"><b>${esc(d.name||(d.router?"Router":d.me?"This Mac":"Unknown device"))}</b><span>${esc(d.router?"Router":d.me?"This Mac":d.kind||(d.private?"Phone, tablet or computer":"Device"))} · ${d.ip}</span></div>${d.private?`<span class="tag gray">Private address</span>`:""}</div>`).join("")
+      ||(DV?.data?`<div class="empty">No other devices seen yet. Choose Find Devices.</div>`:`<div class="sk" style="height:140px;margin:14px"></div>`)}
+    <div class="note" style="margin:0;padding:10px 16px 13px;border-top:1px solid var(--line)">Shows devices your Mac has talked to recently. Phones and tablets use a private address that changes per network, so their maker can't be shown. Find Devices pings each address on your network once. Names come from Bonjour; devices that don't announce themselves show as unknown.</div></div>`;
+}
+
+/* ---- pages */
+function pageApps(){
+  const J=XD.apps; if(!J?.data) return skel("Apps",J?.error?esc(J.error):"Listing your apps…");
+  const all=J.data.apps, now=Date.now()/1000;
+  let A=F.q?all.filter(a=>(a.name+" "+a.bundle_id).toLowerCase().includes(F.q)):all;
+  const so={size:(a,b)=>(b.size||0)-(a.size||0),unused:(a,b)=>(a.last_used||0)-(b.last_used||0),name:(a,b)=>a.name.localeCompare(b.name)};
+  A=A.slice().sort(so[XF.appSort]);
+  const total=sum(all,a=>a.size), stale=all.filter(a=>!a.apple&&a.last_used&&now-a.last_used>90*DAY), never=all.filter(a=>!a.apple&&!a.last_used);
+  const mx=Math.max(1,...all.map(a=>a.size||0)), src=a=>a.apple?"Apple":a.store?"App Store":"Downloaded";
+  const top=all.filter(a=>a.size).sort((a,b)=>b.size-a.size), top8=top.slice(0,7), rest=sum(top.slice(7),a=>a.size);
+  return `<div class="hero"><div class="row"><div><h1>Apps</h1><p>${all.length} apps in Applications · ${fmt(total)}${J.running?` · measuring ${esc(J.progress||"")}`:""}</p></div><span class="sp"></span><button class="btn" data-xrescan="apps" ${J.running?"disabled":""}>${ic("refresh")}Rescan</button></div></div>
+  <div class="panel pad" style="margin-bottom:16px"><div class="ph">${ic("pie")}Where the space goes<span class="sp"></span><span class="t3">${fmt(total)} in all</span></div>
+    ${segBar([...top8.map((a,i)=>({v:a.size,color:["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2"][i],ink:i===3||i===4?"#1d1d1f":"#fff",label:a.name,tip:`${a.name}|${fmt(a.size)} · ${(a.size/total*100).toFixed(1)}%`})),{v:rest,color:"#c7c7cc",ink:"#1d1d1f",label:"Other",tip:`${top.length-7} other apps|${fmt(rest)}`}],"tall")}
+    <div class="ovst" style="margin-top:14px"><div><b>${stale.length}</b><span>not opened in 3 months · ${fmt(sum(stale,a=>a.size))}</span></div><div><b>${never.length}</b><span>never opened, as far as Spotlight knows · ${fmt(sum(never,a=>a.size))}</span></div><div><b>${all.filter(a=>a.store).length}</b><span>from the App Store</span></div></div></div>
+  <div class="ctrl"><span class="t2" style="font-size:12.5px">${A.length} shown</span><span class="sp"></span><div class="seg">${[["size","Largest"],["unused","Least used"],["name","Name"]].map(([k,l])=>`<button data-appsort="${k}" class="${XF.appSort===k?"on":""}">${l}</button>`).join("")}</div></div>
+  <div class="panel tbl"><table class="tb"><thead><tr><th>App</th><th>Last opened</th><th>Source</th><th class="r">Size</th><th style="width:22%"></th><th></th></tr></thead><tbody>
+    ${A.map(a=>`<tr><td><div class="nm">${procIcon({app:a.path})}<span>${esc(a.name)}${a.version?`<span class="t3" style="font-weight:400;margin-left:6px">${esc(a.version)}</span>`:""}${a.running?`<span class="tag green">Open</span>`:""}</span></div></td>
+      <td class="${a.last_used&&now-a.last_used<=90*DAY?"":"t2"}">${a.last_used?ago(a.last_used):`<span class="t3">No record</span>`}</td><td class="t2">${src(a)}</td>
+      <td class="r num">${a.size==null?`<span class="t3">…</span>`:fmt(a.size)}</td><td><span class="mbar"><i style="width:${(a.size||0)/mx*100}%"></i></span></td>
+      <td class="r"><span class="q"><button class="ib" title="Show in Finder" data-xreveal="${esc(a.path)}">${ic("ext")}</button>${a.apple?"":`<button class="btn sm" data-apptrash="${esc(a.path)}" ${a.running?'disabled title="Quit it first"':""}>Move to Trash</button>`}</span></td></tr>`).join("")||`<tr><td colspan="6"><div class="empty">No apps match.</div></td></tr>`}
+  </tbody></table></div>
+  <div class="note">Last opened comes from Spotlight. Apps that came with macOS can't be removed here.</div>`;
+}
+function pageUpdates(){
+  const J=XD.updates; if(!J?.data) return skel("Updates",J?.error?esc(J.error):`Checking ${esc(J?.progress||"Apple, Homebrew and the App Store")}…`);
+  const d=J.data, mac=d.macos||[], brew=d.brew||[], as=d.appstore, n=updCount();
+  return `<div class="hero"><div class="row"><div><h1>Updates</h1><p>${n?`${n} update${n===1?"":"s"} available`:"Everything is up to date"} · ${J.running?`checking ${esc(J.progress||"")}…`:`checked ${ago(J.at)}`}</p></div><span class="sp"></span><button class="btn" data-xrescan="updates" ${J.running?"disabled":""}>${ic("refresh")}Check Again</button></div></div>
+  <div class="panel pad" style="margin-bottom:12px"><div class="ph">${ic("monitor")}macOS<span class="sp"></span><button class="btn sm" data-set="softwareupdate">Open Software Update</button></div>
+    ${mac.length?mac.map(u=>`<div class="chk-row">${SI[u.recommended?"warn":"info"]}<div class="bd"><b>${esc(u.title)} ${esc(u.version)}</b><span>${fmt(u.size)}${u.restart?" · needs a restart":""}${u.recommended?" · recommended":""}</span></div></div>`).join("")
+      :`<div class="chk-row">${SI[d.macos_checked?"ok":"warn"]}<div class="bd"><b>${d.macos_checked?"macOS is up to date":"Couldn't reach Apple's update server"}</b><span>macOS ${esc(SY?.host?.os||"")}</span></div></div>`}</div>
+  <div class="panel" style="margin-bottom:12px"><div class="ph" style="padding:16px 18px 4px">${ic("box")}Homebrew${brew.length?`<span class="pillc">${brew.length}</span>`:""}<span class="sp"></span><a class="btn sm" href="#brew">Open Homebrew</a></div>
+    ${d.brew==null?`<div class="note" style="padding:0 18px 16px;margin-top:6px">Homebrew isn't installed.</div>`:brew.length?`<table class="tb" style="margin-top:8px"><thead><tr><th>Package</th><th>Type</th><th>Installed</th><th>Latest</th></tr></thead><tbody>${brew.map(b=>`<tr><td><b style="font-weight:550">${esc(b.name)}</b>${b.pinned?`<span class="tag gray">Pinned</span>`:""}</td><td class="t2">${b.kind==="cask"?"App":"Command-line tool"}</td><td class="t3 num">${esc(b.from||"")}</td><td class="num">${esc(b.to||"")}</td></tr>`).join("")}</tbody></table><div class="note" style="padding:0 18px 16px">Upgrade one package or all of them on the Homebrew page.</div>`
+      :`<div class="chk-row" style="padding:12px 18px">${SI.ok}<div class="bd"><b>All packages are up to date</b></div></div>`}</div>
+  <div class="panel pad"><div class="ph">${ic("download")}App Store<span class="sp"></span><button class="btn sm" data-openurl="appstore">Open App Store Updates</button></div>
+    ${as==null?`<div class="note" style="margin-top:0">The App Store doesn't share its update list with other apps. To see App Store updates here too, install the free <b>mas</b> tool with Homebrew.</div><div style="margin-top:10px"><button class="btn sm" data-copy="brew install mas">${ic("copy")}Copy “brew install mas”</button></div>`
+      :as.length?as.map(u=>`<div class="chk-row">${SI.info}<div class="bd"><b>${esc(u.name)}</b><span>${esc(u.from)} → ${esc(u.to)}</span></div></div>`).join(""):`<div class="chk-row">${SI.ok}<div class="bd"><b>App Store apps are up to date</b></div></div>`}</div>`;
+}
+function pageDocker(){
+  const J=XD.docker; if(!J?.data) return skel("Docker",J?.error?esc(J.error):"Asking Docker…");
+  const d=J.data, rb=`<button class="btn" data-xrescan="docker" ${J.running?"disabled":""}>${ic("refresh")}Refresh</button>`;
+  if(!d.installed) return `<div class="hero"><h1>Docker</h1><p>Docker isn't installed.</p></div>`;
+  if(!d.running) return `<div class="hero"><div class="row"><div><h1>Docker</h1><p>Docker isn't running</p></div><span class="sp"></span>${rb}</div></div><div class="panel"><div class="empty"><b>Start Docker Desktop to see images and volumes</b>${esc(d.error||"")}</div></div>`;
+  const I=d.images, V=d.volumes, Cn=d.containers, stopped=Cn.filter(c=>c.state!=="running"), pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+  const tile=(icon,l,v,sub,extra="")=>`<div class="tile"><div class="lb">${ic(icon)}${l}</div><div class="val">${v}</div><div class="sub">${sub}</div><div class="foot">${extra}</div></div>`;
+  const empty=t=>`<div class="empty" style="padding:26px 20px">${t}</div>`;
+  return `<div class="hero"><div class="row"><div><h1>Docker</h1><p>${pl(I.length,"image")} · ${pl(Cn.length,"container")} · ${pl(V.length,"volume")}${d.disk?` · its disk image uses ${fmt(d.disk.allocated)} on your Mac`:""}</p></div><span class="sp"></span>${rb}</div></div>
+  <div class="g4" style="margin-bottom:14px">
+    ${tile("box","Images",big(sum(I,i=>i.size)),`${pl(I.length,"image")} · ${I.filter(i=>!i.containers).length} unused`)}
+    ${tile("layers","Containers",String(Cn.length),`${stopped.length} stopped · ${fmt(sum(Cn,c=>c.size))}`)}
+    ${tile("drive","Volumes",big(sum(V,v=>v.size)),`${pl(V.length,"volume")} · ${V.filter(v=>!v.links).length} not attached`)}
+    ${tile("refresh","Build cache",big(d.build_cache.size),`${pl(d.build_cache.count,"entry")}`.replace("entrys","entries"),d.build_cache.size?`<button class="btn sm" data-drm="build-cache" data-did="" data-dname="build cache">Clear</button>`:"")}
+  </div>
+  ${d.disk?`<div class="note" style="margin:0 0 18px">Docker keeps everything inside one disk image (Docker.raw), which can grow up to ${fmt(d.disk.max)}. Right now it takes ${fmt(d.disk.allocated)} on your disk.</div>`:""}
+  <div class="sh" style="margin-top:6px"><h3>Images</h3><span>Templates that containers start from</span></div>
+  <div class="panel tbl">${I.length?`<table class="tb"><thead><tr><th>Image</th><th>ID</th><th>Created</th><th>Used by</th><th class="r">Size</th><th></th></tr></thead><tbody>${I.map(i=>`<tr><td><b style="font-weight:550">${esc(i.repo||"<none>")}</b><span class="t3">:${esc(i.tag||"")}</span></td><td class="mono t3" style="font-size:11px">${esc((i.id||"").replace("sha256:","").slice(0,12))}</td><td class="t2">${esc(i.created||"")}</td><td class="t2">${i.containers?pl(i.containers,"container"):"Nothing"}</td><td class="r num">${fmt(i.size)}</td><td class="r"><span class="q"><button class="btn sm" data-drm="image" data-did="${esc(i.full_id)}" data-dname="${esc((i.repo||"")+":"+(i.tag||""))}" ${i.containers?'disabled title="A container uses it"':""}>Remove</button></span></td></tr>`).join("")}</tbody></table>`:empty("No images.")}</div>
+  <div class="sh"><h3>Containers</h3><span>Running or stopped copies of images</span></div>
+  <div class="panel tbl">${Cn.length?`<table class="tb"><thead><tr><th>Container</th><th>Image</th><th>Status</th><th class="r">Size</th><th></th></tr></thead><tbody>${Cn.map(c=>`<tr><td><b style="font-weight:550">${esc(c.name)}</b></td><td class="t2">${esc(c.image)}</td><td>${c.state==="running"?`<span class="tag green" style="margin:0">Running</span>`:`<span class="t2">${esc(c.status)}</span>`}</td><td class="r num">${fmt(c.size)}</td><td class="r"><span class="q">${c.state==="running"?"":`<button class="btn sm" data-drm="container" data-did="${esc(c.id)}" data-dname="${esc(c.name)}">Remove</button>`}</span></td></tr>`).join("")}</tbody></table>`:empty("No containers.")}</div>
+  <div class="sh"><h3>Volumes</h3><span>Data that containers keep, like databases</span></div>
+  <div class="panel tbl">${V.length?`<table class="tb"><thead><tr><th>Volume</th><th>Attached to</th><th class="r">Size</th><th></th></tr></thead><tbody>${V.map(v=>`<tr><td><b style="font-weight:550" class="mono">${esc(v.name.length>40?v.name.slice(0,12)+"…"+v.name.slice(-8):v.name)}</b></td><td class="t2">${v.links?pl(v.links,"container"):"Nothing"}</td><td class="r num">${fmt(v.size)}</td><td class="r"><span class="q"><button class="btn sm" data-drm="volume" data-did="${esc(v.name)}" data-dname="${esc(v.name)}" ${v.links?'disabled title="A container uses it"':""}>Remove</button></span></td></tr>`).join("")}</tbody></table>`:empty("No volumes.")}</div>`;
+}
+/* ---- homebrew */
+IC.brew='<path d="M5 9h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5v2.5M12 3v3"/>';
+IC.book='<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>';
+const BF={show:"all",sort:"name"}; let BW=false;
+const bop=()=>XD.brewop||XD.brew?.op||{};
+const bpk=()=>XD.brew?.data?.packages||[];
+const bfind=(kind,name)=>bpk().find(p=>p.kind===kind&&p.name===name);
+const bwhy=p=>p.kind==="cask"||p.on_request?"You installed it":p.needed_by.length?`Needed by ${p.needed_by[0]}${p.needed_by.length>1?` +${p.needed_by.length-1}`:""}`:"Nothing needs it";
+const bver=v=>String(v||"").replace(/_\d+$/,"");
+const rebuilt=p=>p.outdated&&bver(p.version)===bver(p.latest);
+const bnew=p=>rebuilt(p)?"rebuilt":bver(p.latest);
+const RB_TIP='data-tip="Rebuilt by Homebrew|Same version, built again, usually because something it uses was updated."';
+async function brewPoll(n=0){
+  try{ XD.brewop=await api("/api/brew/op"); }catch(e){}
+  const o=bop(); render();
+  if(o.running) return setTimeout(()=>brewPoll(n+1),1000);
+  if(BW){ BW=false; const last=(o.log||[]).filter(l=>l.trim()).pop()||"";
+    toast(o.ok?`Done: ${o.cmd}`:o.hint||`Homebrew couldn't finish: ${last.slice(0,120)}`,o.ok?"ok":"err");
+    setTimeout(()=>{ loadX("brew"); loadX("updates"); loadState(); },400); }
+}
+async function brewRun(action,kind,name,confirm=false){
+  try{ const r=await api("/api/brew/run",{action,kind,name,confirm}); XD.brewop=r.op; BW=true; render(); brewPoll(); }
+  catch(e){ toast(e.message,"err"); }
+}
+async function brewUninstall(kind,name){
+  const p=bfind(kind,name); if(!p) return;
+  const html=`<p>Homebrew deletes ${p.kind==="cask"?`the app${p.apps.length&&!p.app_missing?` (${esc(p.apps.map(a=>a.split("/").pop()).join(", "))})`:""} and its download`:"the tool and its files"}${p.size?`, ${fmt(p.size)}`:""}.${p.kind==="cask"?" Your settings and documents stay.":""}</p>
+    ${p.deps.length?`<p>Tools it uses stay installed. If nothing else needs them later, they show under “Not needed”.</p>`:""}
+    <div class="warn">${ic("alert")}<span>This doesn't go to the Trash. To get it back, install it again.</span></div>
+    <div class="code">brew uninstall ${p.kind==="cask"?"--cask":"--formula"} ${esc(p.name)}</div>`;
+  if(await sheet({title:`Uninstall ${p.title}?`,html,ok:"Uninstall",kind:"red"})) brewRun("uninstall",kind,name,true);
+}
+async function brewUpgradeAll(){
+  const out=bpk().filter(p=>p.outdated&&!p.pinned);
+  const html=`<p>Homebrew downloads and installs the newest version of each, then removes the old versions. This can take several minutes. Apps that are open may ask to restart.</p>
+    <div class="box">${out.map(p=>`<div><span>${esc(p.title)}</span><b class="num t2" style="font-weight:500">${esc(bver(p.version))} → ${esc(bnew(p))}</b></div>`).join("")}</div>`;
+  if(await sheet({title:`Upgrade ${out.length} package${out.length===1?"":"s"}?`,html,ok:"Upgrade All"})) brewRun("upgrade-all");
+}
+async function brewAutoremove(){
+  const nn=bpk().filter(p=>p.kind==="formula"&&!p.on_request&&!p.needed_by.length);
+  const html=`<p>These were installed to support other packages that are gone now. Nothing uses them.</p><div class="box">${nn.map(p=>`<div><span>${esc(p.name)}</span><b class="num">${fmt(p.size)}</b></div>`).join("")}</div><div class="warn">${ic("alert")}<span>This doesn't go to the Trash.</span></div>`;
+  if(await sheet({title:`Remove ${nn.length} unneeded package${nn.length===1?"":"s"}?`,html,ok:"Remove",kind:"red"})) brewRun("autoremove",null,null,true);
+}
+
+/* release notes: escape first, then turn a small, safe part of Markdown into tags */
+function mdLite(src){
+  const lines=String(src||"").replace(/\r/g,"").replace(/<!--[\s\S]*?-->/g,"").replace(/<\/?[a-zA-Z][^>]*>/g,"").split("\n");
+  const inl=s=>esc(s).replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]+)\]\([^)]*\)/g,'<u>$1</u>').replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|\s)__([^_]+)__/g,"$1<b>$2</b>").replace(/https?:\/\/[^\s<]+/g,u=>`<u>${u.length>60?u.slice(0,57)+"…":u}</u>`);
+  let out=[], list=false, code=null;
+  for(const ln of lines){
+    if(code!==null){ if(/^\s*```/.test(ln)){ out.push(`<pre>${esc(code.join("\n"))}</pre>`); code=null; } else code.push(ln); continue; }
+    if(/^\s*```/.test(ln)){ if(list){out.push("</ul>");list=false;} code=[]; continue; }
+    const li=ln.match(/^\s*[-*+]\s+(.*)$/)||ln.match(/^\s*\d+[.)]\s+(.*)$/);
+    if(li){ if(!list){out.push("<ul>");list=true;} out.push(`<li>${inl(li[1])}</li>`); continue; }
+    if(list){out.push("</ul>");list=false;}
+    const h=ln.match(/^\s*#{1,6}\s+(.*?)\s*#*$/);
+    if(h){ out.push(`<h5>${inl(h[1])}</h5>`); continue; }
+    if(/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(ln)) continue;
+    if(ln.trim()) out.push(`<p>${inl(ln)}</p>`);
+  }
+  if(list) out.push("</ul>"); if(code) out.push(`<pre>${esc(code.join("\n"))}</pre>`);
+  return out.join("");
+}
+async function brewInfo(kind,name){
+  const p=bfind(kind,name); if(!p) return;
+  const b=document.createElement("div"); b.className="pv-back";
+  const meta=[["Installed",bver(p.version)||"–"],["Newest",p.outdated?`<b style="color:var(--blue)">${esc(rebuilt(p)?bver(p.latest)+" (rebuilt)":bver(p.latest))}</b>`:esc(bver(p.latest)||"–")],["Added",p.installed_at?ago(p.installed_at):"–"],["Size",p.size==null?"…":fmt(p.size)],
+    ["Type",p.kind==="cask"?"App":"Command-line tool"],["Why it's here",esc(bwhy(p))],["Uses",p.deps.length?esc(p.deps.slice(0,6).join(", "))+(p.deps.length>6?` +${p.deps.length-6}`:""):"Nothing else"],["License",esc(p.license||"–")]];
+  const busy=bop().running;
+  b.innerHTML=`<div class="pv bwin" role="dialog" aria-modal="true" aria-label="${esc(p.title)}"><div class="pv-h"><div class="t"><b>${esc(p.title)}${p.title!==p.name?`<span class="t3" style="font-weight:400;margin-left:6px">${esc(p.name)}</span>`:""}</b><span>${esc(p.desc||"No description")}</span></div>
+      ${p.homepage?`<button class="btn sm" data-bwopen="">${ic("ext")}Website</button>`:""}
+      ${p.outdated?`<button class="btn sm blue" data-bwup="1" ${busy||p.pinned?"disabled":""}>${rebuilt(p)?"Install Rebuild":`Upgrade to ${esc(bver(p.latest))}`}</button>`:""}
+      <button class="btn sm" data-bwrm="1" ${busy||p.needed_by.length?"disabled":""} ${p.needed_by.length?`title="Needed by ${esc(p.needed_by.join(", "))}"`:""}>Uninstall</button>
+      <button class="ib" data-pvx="1" title="Close (Esc)">${ic("x")}</button></div>
+    <div class="bw-b"><div class="bw-meta">${meta.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+      ${p.needed_by.length?`<div class="note" style="margin:12px 0 0">Needed by ${esc(p.needed_by.join(", "))}. Uninstall those first to remove it.</div>`:""}
+      ${p.caveats?`<details class="bw-cav"><summary>Notes from Homebrew</summary><pre>${esc(p.caveats.trim())}</pre></details>`:""}
+      <div class="bw-sh"><h3>What's new</h3><span class="t3" id="bwsrc"></span></div><div id="bwrel"><div class="sk" style="height:120px"></div></div></div></div>`;
+  const close=()=>{ b.remove(); document.removeEventListener("keydown",kd); }, kd=e=>{ if(e.key==="Escape") close(); };
+  b.addEventListener("click",e=>{ const t=e.target;
+    if(t===b||t.closest("[data-pvx]")) return close();
+    const o=t.closest("[data-bwopen]"); if(o) return api("/api/brew/open",{kind,name,url:o.dataset.bwopen||null}).catch(er=>toast(er.message,"err"));
+    if(t.closest("[data-bwup]")){ close(); return brewRun("upgrade",kind,name); }
+    if(t.closest("[data-bwrm]")){ close(); return brewUninstall(kind,name); } });
+  document.addEventListener("keydown",kd); document.body.appendChild(b); b.querySelector("[data-pvx]").focus();
+  let r; try{ r=await api(`/api/brew/notes?kind=${encodeURIComponent(kind)}&name=${encodeURIComponent(name)}`); }catch(e){ r={note:e.message,releases:[]}; }
+  const box=b.querySelector("#bwrel"); if(!box) return;
+  if(r.repo) b.querySelector("#bwsrc").textContent=`Release notes from github.com/${r.repo}`;
+  const rel=r.releases||[], anyNew=rel.some(x=>x.newer);
+  box.innerHTML=rel.length?rel.map((x,i)=>`<details class="rel" ${x.newer||(!anyNew&&i===0)?"open":""}><summary><b>${esc(x.name&&x.name!==x.tag&&x.name.length<70?x.name:x.tag)}</b>${x.newer?`<span class="tag blue">New for you</span>`:""}${x.current?`<span class="tag gray">Installed</span>`:""}${x.pre?`<span class="tag review">Preview</span>`:""}<span class="sp"></span><span class="t3">${x.date?dayf(Date.parse(x.date)/1000):""}</span>${x.url?`<button class="ib" data-bwopen="${esc(x.url)}" title="Open on GitHub">${ic("ext")}</button>`:""}</summary><div class="md">${mdLite(x.body)||`<p class="t3">No notes for this release.</p>`}</div></details>`).join("")
+    :`<div class="empty" style="padding:28px 10px"><b>No release notes here</b>${esc(r.note||"")}${p.homepage?`<div style="margin-top:12px"><button class="btn sm" data-bwopen="">${ic("ext")}Open the project's website</button></div>`:""}</div>`;
+}
+
+function brewOpPanel(){
+  const o=bop(); if(!o.action||(!o.running&&o.finished&&Date.now()/1000-o.finished>600&&o.ok)) return "";
+  const lines=(o.log||[]).filter(l=>l.trim()), tail=lines.slice(-5);
+  if(o.running) return `<div class="panel opb"><span class="spin" style="width:16px;height:16px;margin-top:2px"></span><div class="bd"><b>${esc(o.verb||o.action)}${o.name?` ${esc(o.name)}`:""}…</b><span class="t3">${esc(o.cmd)} · started ${ago(o.started)}</span>${tail.length?`<pre class="oplog">${esc(tail.join("\n"))}</pre>`:""}</div><button class="btn sm" data-bstop="1">Stop</button></div>`;
+  return `<div class="panel opb">${SI[o.ok?"ok":"warn"]}<div class="bd"><b>${o.ok?"Finished":"Didn't finish"}: ${esc(o.cmd)}</b><span class="t3">${ago(o.finished)}${o.ok?"":` · ${esc((lines.slice(-1)[0]||"").slice(0,160))}`}</span>
+    ${o.hint?`<div class="note" style="margin-top:6px;color:var(--orange-d)">${esc(o.hint)}</div>`:""}
+    ${lines.length?`<details><summary class="t3" style="font-size:12px;cursor:pointer;margin-top:6px">Output</summary><pre class="oplog" style="max-height:220px">${esc(lines.slice(-60).join("\n"))}</pre></details>`:""}</div>
+    ${o.ok?"":`<button class="btn sm" data-copy="${esc(o.cmd)}">${ic("copy")}Copy Command</button>`}<button class="ib" data-bclear="1" title="Dismiss">${ic("x")}</button></div>`;
+}
+function pageBrew(){
+  const J=XD.brew; if(!J?.data) return skel("Homebrew",J?.error?esc(J.error):"Asking Homebrew what's installed…");
+  if(!J.data.installed) return `<div class="hero"><h1>Homebrew</h1><p>Homebrew isn't installed.</p></div>`;
+  const all=J.data.packages, busy=bop().running;
+  const out=all.filter(p=>p.outdated), mine=all.filter(p=>p.kind==="formula"&&p.on_request), deps=all.filter(p=>p.kind==="formula"&&!p.on_request&&p.needed_by.length),
+    apps=all.filter(p=>p.kind==="cask"), nn=all.filter(p=>p.kind==="formula"&&!p.on_request&&!p.needed_by.length), total=sum(all,p=>p.size||0);
+  const sets={all,updates:out,mine,apps,deps,unneeded:nn};
+  let L=(sets[BF.show]||all); if(F.q) L=L.filter(p=>(p.name+" "+p.title+" "+(p.desc||"")).toLowerCase().includes(F.q));
+  const so={name:(a,b)=>a.name.localeCompare(b.name),size:(a,b)=>(b.size||0)-(a.size||0),new:(a,b)=>(b.installed_at||0)-(a.installed_at||0)};
+  L=L.slice().sort(so[BF.sort]);
+  const top=all.filter(p=>p.size).sort((a,b)=>b.size-a.size), top7=top.slice(0,7), rest=sum(top.slice(7),p=>p.size), mx=Math.max(1,...all.map(p=>p.size||0));
+  const pal=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2"];
+  const vcell=p=>rebuilt(p)?`<span class="t2">${esc(bver(p.version))}</span><span class="tag blue" ${RB_TIP}>Rebuilt</span>`:p.outdated?`<span class="t3">${esc(bver(p.version))}</span> <span class="t3">→</span> <b style="color:var(--blue-d);font-weight:600">${esc(bver(p.latest))}</b>`
+    :`<span class="t2">${esc(bver(p.version))}</span>`;
+  const seg=[["all","All",all.length],["updates","Updates",out.length],["mine","Added by you",mine.length],["deps","Needed by others",deps.length],["apps","Apps",apps.length],...(nn.length?[["unneeded","Not needed",nn.length]]:[])];
+  return `<div class="hero"><div class="row"><div><h1>Homebrew</h1><p>${all.length} packages · ${fmt(total)}${J.running?` · measuring ${esc(J.progress||"")}`:""} · ${out.length?`${out.length} update${out.length===1?"":"s"}`:"all up to date"}${J.at?` · checked ${ago(J.at)}`:""}</p></div><span class="sp"></span>
+    <button class="btn" data-brun="update" ${busy?"disabled":""} data-tip="Fetch latest versions|Asks Homebrew for the newest version of every package. Installs nothing.">${ic("refresh")}Check for Updates</button>
+    ${out.length?`<button class="btn blue" data-bupall="1" ${busy?"disabled":""}>Upgrade All (${out.filter(p=>!p.pinned).length})</button>`:""}</div></div>
+  ${brewOpPanel()}
+  <div class="panel pad" style="margin-bottom:16px"><div class="ph">${ic("pie")}Where the space goes<span class="sp"></span><span class="t3">${fmt(total)} in all</span></div>
+    ${segBar([...top7.map((p,i)=>({v:p.size,color:pal[i],ink:i===3||i===4?"#1d1d1f":"#fff",label:p.title,tip:`${p.title}|${fmt(p.size)} · ${(p.size/total*100).toFixed(1)}%`})),{v:rest,color:"#c7c7cc",ink:"#1d1d1f",label:"Other",tip:`${top.length-7} other packages|${fmt(rest)}`}],"tall")}
+    <div class="ovst" style="margin-top:14px"><div><b>${mine.length+apps.length}</b><span>you installed: ${mine.length} tools and ${apps.length} apps</span></div><div><b>${deps.length}</b><span>installed because other packages need them · ${fmt(sum(deps,p=>p.size||0))}</span></div>
+      <div><b>${nn.length}</b><span>${nn.length?`leftovers nothing needs any more · ${fmt(sum(nn,p=>p.size||0))}`:"leftovers: every dependency is still in use"}</span>${nn.length?`<button class="btn sm" style="margin-top:6px" data-bauto="1" ${busy?"disabled":""}>Remove</button>`:""}</div></div></div>
+  <div class="ctrl"><div class="seg">${seg.map(([k,l,n])=>`<button data-bshow="${k}" class="${BF.show===k?"on":""}">${l}<span class="n">${n}</span></button>`).join("")}</div><span class="sp"></span>
+    <div class="seg">${[["name","Name"],["size","Largest"],["new","Newest"]].map(([k,l])=>`<button data-bsort="${k}" class="${BF.sort===k?"on":""}">${l}</button>`).join("")}</div></div>
+  <div class="panel tbl"><table class="tb bt"><thead><tr><th>Package</th><th>Version</th><th>Why it's here</th><th class="r">Size</th><th></th></tr></thead><tbody>
+    ${L.map(p=>{ const k=`data-bk="${p.kind}" data-bn="${esc(p.name)}"`;
+      return `<tr><td><div class="bnm" data-binfo="1" ${k} role="button" tabindex="0"><span class="icn i-gray sm">${ic(p.kind==="cask"?"apps":"term")}</span><span class="tx"><b>${esc(p.title)}${p.pinned?`<span class="tag gray">Pinned</span>`:""}${p.auto_updates?`<span class="tag gray" data-tip="Updates itself|The app installs its own updates, so Homebrew leaves it alone.">Updates itself</span>`:""}${p.app_missing?`<span class="tag caution" data-tip="App already deleted|The app isn't in Applications any more. Uninstall clears Homebrew's record of it.">App deleted</span>`:""}${p.deprecated?`<span class="tag caution">No longer maintained</span>`:""}</b><span>${esc(p.desc||"")}</span></span></div></td>
+      <td class="num">${vcell(p)}</td><td ${p.needed_by.length>1?`data-tip="Needed by|${esc(p.needed_by.slice(0,12).join(", "))}${p.needed_by.length>12?"…":""}"`:""}><div class="bwhy"><span class="${p.kind==="formula"&&!p.on_request&&!p.needed_by.length?"":"t2"}">${esc(bwhy(p))}</span>${p.installed_at?`<span>added ${ago(p.installed_at)}</span>`:""}</div></td><td class="r num">${p.size==null?`<span class="t3">…</span>`:fmt(p.size)}</td>
+      <td class="r"><span class="bq">${p.outdated?`<button class="btn sm blue" data-bup="1" ${k} ${busy||p.pinned?"disabled":""}>Upgrade</button>`:""}<span class="q"><button class="ib" title="What's new" data-binfo="1" ${k}>${ic("book")}</button><button class="ib" data-brm="1" ${k} ${busy||p.needed_by.length?"disabled":""} title="${p.needed_by.length?`Needed by ${esc(p.needed_by.slice(0,4).join(", "))}`:"Uninstall"}">${ic("trash")}</button></span></span></td></tr>`; }).join("")||`<tr><td colspan="7"><div class="empty">No packages match.</div></td></tr>`}
+  </tbody></table></div>
+  <div class="note">Click a package to see what's new in each version. Release notes come from the project's GitHub page; projects hosted elsewhere link to their website instead. Uninstall and upgrade run the same <span class="mono">brew</span> commands you'd type in Terminal, and each one shows in Activity.</div>`;
+}
+const KORDER=["Images","Videos","Archives","Installers","Documents","Spreadsheets","Audio"], KCOL=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2"];
+const kcol=k=>{ const i=KORDER.indexOf(k); return i<0?"#aeaeb2":KCOL[i]; }, kink=c=>["#f2a600","#ee7fac","#aeaeb2"].includes(c)?"#1d1d1f":"#fff";
+function pageDups(){
+  const J=XD.homescan; if(!J?.data) return skel("Duplicates",hsMsg(J));
+  const G=J.data.dups, wasted=sum(G,g=>g.wasted);
+  const list=F.q?G.filter(g=>g.items.some(i=>(i.name+" "+i.dir).toLowerCase().includes(F.q))):G;
+  const byK={}; for(const g of G) byK[g.kind]=(byK[g.kind]||0)+g.wasted;
+  const ks=Object.entries(byK).sort((a,b)=>b[1]-a[1]);
+  const head=`<div class="hero"><div class="row"><div><h1>Duplicates</h1><p>${G.length} files have identical copies · scanned ${J.data.files_seen.toLocaleString()} files in your home folder ${ago(J.at)}${J.running?" · scanning again…":""}</p></div><span class="sp"></span><button class="btn" data-xrescan="homescan" ${J.running?"disabled":""}>${ic("refresh")}Rescan</button></div></div>`;
+  if(!G.length) return head+`<div class="panel"><div class="empty"><div class="ok">${ic("check")}</div><b>No duplicates</b>No two files over 1 MB in your home folder are the same.</div></div>`;
+  return head+`<div class="panel pad" style="margin-bottom:16px"><div style="display:flex;align-items:baseline;gap:10px"><div class="big">${big(wasted)}</div><span class="t2">taken by extra copies</span></div>
+    <div style="margin-top:14px">${segBar(ks.map(([k,v])=>({v,color:kcol(k),ink:kink(kcol(k)),label:k,tip:`${k}|${fmt(v)} in extra copies`})),"tall")}</div>
+    <div class="legend" style="grid-template-columns:repeat(3,auto 1fr);column-gap:18px;margin-top:12px">${ks.map(([k,v])=>`<span class="k"><i style="background:${kcol(k)}"></i>${esc(k)}</span><span class="v">${fmt(v)}</span>`).join("")}</div>
+    <div class="note">Compares the full contents of every file over 1 MB, outside Library, hidden folders, app bundles and code dependencies. Copies made with Finder's Duplicate can share disk space, so removing them may free less.</div></div>
+  ${list.slice(0,XF.dupN).map(g=>{ const k=g.items.find(i=>i.keep)||g.items[0]; return `<div class="panel dupg"><div class="dh"><span class="thumb ${(KIND[g.kind]||KIND.Other)[1]}">${ic((KIND[g.kind]||KIND.Other)[0])}</span><div class="bd"><b title="${esc(g.name)}">${esc(g.name)}${g.code?`<span class="tag caution" data-tip="Inside a code project|At least one copy is in a Git project. Removing copies there can break the project.">Code project</span>`:""}</b><span>${g.count} copies · ${fmt(g.size)} each</span></div><b class="w">${fmt(g.wasted)}</b><button class="btn sm" data-dupkeep="${esc(k.path)}">Keep one, trash ${g.count-1}</button></div>
+    ${g.items.map(i=>`<div class="dr"><span class="kp">${i.path===k.path?`<span class="tag blue" style="margin:0">Keep</span>`:""}</span><span class="pth" title="${esc(i.dir+"/"+i.name)}"><span class="t3">${esc(i.dir)}/</span>${esc(i.name)}</span><span class="t3 num">${dayf(i.modified)}</span><span class="ac"><button class="ib" title="Preview" data-preview="${esc(i.path)}">${ic("eye")}</button><button class="ib" title="Show in Finder" data-xreveal="${esc(i.path)}">${ic("ext")}</button>${i.path===k.path?"":`<button class="btn sm" data-dupkeep="${esc(i.path)}" title="Keep this copy and trash the others">Keep this</button>`}</span></div>`).join("")}</div>`; }).join("")}
+  ${list.length>XF.dupN?`<div style="text-align:center;margin-top:14px"><button class="btn" data-dupmore="1">Show ${Math.min(30,list.length-XF.dupN)} More</button></div>`:""}`;
+}
+const OLDAGES=[["1m","1 month",30],["3m","3 months",91],["6m","6 months",182],["1y","1 year",365]], OLDSIZES=[["10","10 MB",10e6],["50","50 MB",50e6],["100","100 MB",100e6],["1000","1 GB",1e9]];
+function pageOld(){
+  const J=XD.homescan; if(!J?.data) return skel("Large & old files",hsMsg(J));
+  const lu=x=>x.last_used||x.modified, now=Date.now()/1000, age=OLDAGES.find(a=>a[0]===XF.oldAge)[2]*DAY, min=OLDSIZES.find(a=>a[0]===XF.oldSize)[2];
+  const pool=J.data.old, base=pool.filter(x=>x.size>=min&&now-lu(x)>age);
+  let O=F.q?base.filter(x=>(x.name+" "+x.dir).toLowerCase().includes(F.q)):base;
+  O=O.slice().sort(XF.oldSort==="oldest"?(a,b)=>lu(a)-lu(b):(a,b)=>b.size-a.size);
+  const total=sum(base,x=>x.size), years={}; for(const x of base){ const y=new Date(lu(x)*1000).getFullYear(); years[y]=(years[y]||0)+x.size; }
+  const ys=Object.keys(years).map(Number), y0=ys.length?Math.max(Math.min(...ys),new Date().getFullYear()-9):0, y1=ys.length?Math.max(...ys):0;
+  const yrows=ys.length?[...Array(y1-y0+1)].map((_,i)=>{ const y=y0+i, v=i===0?sum(Object.entries(years).filter(([k])=>+k<=y),e=>e[1]):years[y]||0; return {label:i===0&&Math.min(...ys)<y0?`≤${y}`:String(y),v,tip:`Last opened ${i===0&&Math.min(...ys)<y0?"in or before":"in"} ${y}|${fmt(v)}`}; }):[];
+  const fol={}; for(const x of base){ const k=x.dir.split("/").slice(0,3).join("/"); fol[k]=(fol[k]||0)+x.size; }
+  const fr=Object.entries(fol).sort((a,b)=>b[1]-a[1]).slice(0,6), fmx=fr[0]?.[1]||1;
+  const seg=(key,opts,lab)=>`<div class="seg" aria-label="${lab}">${opts.map(([k,l])=>`<button data-${key}="${k}" class="${XF[key==="oldage"?"oldAge":"oldSize"]===k?"on":""}">${l}</button>`).join("")}</div>`;
+  return `<div class="hero"><div class="row"><div><h1>Large & old files</h1><p>Files in your home folder you haven't opened or changed for a while · scanned ${ago(J.at)}${J.running?" · scanning again…":""}</p></div><span class="sp"></span><button class="btn" data-xrescan="homescan" ${J.running?"disabled":""}>${ic("refresh")}Rescan</button></div></div>
+  <div class="ctrl"><span class="t2" style="font-size:12.5px">Not opened for</span>${seg("oldage",OLDAGES.map(a=>[a[0],a[1]]),"Age")}<span class="t2" style="font-size:12.5px;margin-left:6px">Bigger than</span>${seg("oldsize",OLDSIZES.map(a=>[a[0],a[1]]),"Size")}</div>
+  ${base.length?`<div class="panel pad ov" style="margin-bottom:16px"><div><div style="display:flex;align-items:baseline;gap:10px"><div class="big">${big(total)}</div><span class="t2">in ${base.length} file${base.length===1?"":"s"}</span></div>
+      <div class="ph2" style="margin-top:16px">By the year you last opened them</div>${colChart(yrows,"#257de0",{h:110,title:"Size by year last opened",tick:v=>v?fmt(v):"0",val:fmt})}</div>
+    <div><div class="ph2" style="margin-top:0">Where they are</div><div class="srcs">${fr.map(([k,v])=>`<div class="it"><span>${esc(k)}</span><b>${fmt(v)}</b><div class="bar"><i style="width:${v/fmx*100}%;background:#257de0"></i></div></div>`).join("")}</div></div></div>
+  <div class="ctrl"><span class="t2" style="font-size:12.5px">${O.length} shown</span><span class="sp"></span><div class="seg">${[["size","Largest"],["oldest","Oldest"]].map(([k,l])=>`<button data-oldsort="${k}" class="${XF.oldSort===k?"on":""}">${l}</button>`).join("")}</div></div>
+  <div class="panel">${O.slice(0,300).map(x=>{ const s=fsel.has(x.path); return `<div class="frow ${s?"sel":""}"><span><input type="checkbox" class="cb" data-fsel="${esc(x.path)}" ${s?"checked":""} aria-label="Select ${esc(x.name)}"></span><span data-preview="${esc(x.path)}" style="cursor:zoom-in">${kindIcon(x)}</span>
+      <div style="min-width:0"><div class="ti" title="${esc(x.dir+"/"+x.name)}">${esc(x.name)}${x.code?`<span class="tag caution">Code project</span>`:""}</div><div class="ds">${esc(x.dir)} · ${x.last_used?`opened ${ago(x.last_used)}`:`changed ${ago(x.modified)}, never opened as far as Spotlight knows`}</div></div>
+      <div class="sz">${fmt(x.size)}</div><div class="ac"><button class="ib" title="Preview" data-preview="${esc(x.path)}">${ic("eye")}</button><button class="ib" title="Show in Finder" data-xreveal="${esc(x.path)}">${ic("ext")}</button><button class="btn sm" data-xtrash="${esc(x.path)}">Move to Trash</button></div></div>`; }).join("")||`<div class="empty">No files match.</div>`}</div>`
+  :`<div class="panel"><div class="empty"><div class="ok">${ic("check")}</div><b>Nothing here</b>No file bigger than ${OLDSIZES.find(a=>a[0]===XF.oldSize)[1]} has gone unopened for ${OLDAGES.find(a=>a[0]===XF.oldAge)[1]}. Try a shorter time or a smaller size.</div></div>`}
+  <div class="note">Looks through your home folder except Library, hidden folders, app bundles and code dependencies. Files in iCloud that aren't downloaded are skipped.</div>`;
+}
+
+function render(){
+  if(!S) return; chrome();
+  const r=route(); let html;
+  if(r.name==="clean") html=pageClean(r.arg||"all");
+  else if(r.name==="files") html=pageFiles(r.arg||"downloads");
+  else html=({system:pageSystem,network:pageNetwork,processes:pageProcesses,startup:pageStartup,disk:pageDisk,activity:pageActivity,notes:pageNotes,apps:pageApps,updates:pageUpdates,brew:pageBrew,docker:pageDocker,dups:pageDups,old:pageOld}[r.name]||pageHome)();
+  const page=$("page"), rk=r.name+"/"+(r.arg||"");
+  if(html!==lastHtml){ page.innerHTML=html; lastHtml=html; if(HOV) showHover(); }
+  if(rk!==lastRoute){ lastRoute=rk; page.classList.remove("enter"); void page.offsetWidth; page.classList.add("enter"); }
+  updateCapsule();
+}
+function updateCapsule(){
+  const r=route();
+  if(r.name==="old"||r.name==="dups"){
+    const all=homeItems(); for(const p of [...fsel]) if(!all.has(p)) fsel.delete(p);
+    const items=[...fsel].map(p=>all.get(p));
+    $("capText").innerHTML=`<b>${items.length}</b> selected · ${fmt(sum(items,e=>e.size))}`;
+    $("capsule").classList.toggle("show",items.length>0); return;
+  }
+  if(r.name==="files"){
+    const all=new Map(fileAll().map(e=>[e.path,e])); for(const p of [...fsel]) if(!all.has(p)) fsel.delete(p);
+    const items=[...fsel].map(p=>all.get(p));
+    $("capText").innerHTML=`<b>${items.length}</b> selected · ${fmt(sum(items,e=>e.size))}`;
+    $("capsule").classList.toggle("show",items.length>0); return;
+  }
+  for(const id of [...sel]){ const it=S.items.find(i=>i.id===id); if(!it||!canSel(it)) sel.delete(id); }
+  const items=[...sel].map(id=>S.items.find(i=>i.id===id)), b=sum(items,i=>i.nested_in&&sel.has(i.nested_in)?0:i.size_bytes);
+  $("capText").innerHTML=`<b>${items.length}</b> selected · ${fmt(b)}`;
+  $("capsule").classList.toggle("show",items.length>0&&r.name==="clean");
+}
+
+/* ---------------- actions */
+async function doItem(id){
+  const it=S.items.find(i=>i.id===id); if(!it) return; const body={id}; let html,ok,kind="blue";
+  if(it.action==="command"){ const c=S.commands[it.command_id];
+    html=`<p>${esc(c.desc)}</p><div class="code">${esc(c.argv)}</div>${it.size_bytes?`<p>Frees up to <b>${fmt(it.size_bytes)}</b>.</p>`:""}<div class="warn">${ic("alert")}<span>This deletes directly. It doesn't go through the Trash, so it can't be undone.</span></div>`;
+    ok="Run"; kind="red"; body.confirm_permanent=true;
+  } else {
+    html=`<p>${it.action==="empty_dir"?"Everything inside this folder moves to the Trash. The folder itself stays.":"This moves to the Trash."} You can undo it until the Trash is emptied.</p><div class="code">${esc(it.path)}</div><p><b>${fmt(it.size_bytes)}</b> · ${SAFETY[it.safety]} · ${esc(it.why)}</p>
+      ${it.app_running?`<div class="warn">${ic("alert")}<span>The app is running. Quit it first, or it may recreate these files.</span></div>`:""}`;
+    ok="Move to Trash";
+  }
+  if(!await sheet({title:it.action==="command"?`Run cleanup for ${it.title}?`:`Move “${it.title}” to the Trash?`,html,ok,kind})) return;
+  try{ const r=await api("/api/item-action",body);
+    toast(r.entry?.op==="command"?(r.ok?`Cleaned ${it.title}`:`Command failed (${r.entry.message})`):(r.ok?(r.entry?.message||r.message||"Done"):`Couldn't move it: ${(r.entry?.errors||[])[0]||""}`),r.ok?"ok":"err");
+  }catch(e){ toast(e.message,"err"); } loadState();
+}
+async function bulk(items,title){
+  if(!items.length){ toast("Nothing to clean","info"); return; }
+  const risky=items.filter(i=>i.safety!=="safe").length, running=items.filter(i=>i.app_running).length;
+  const html=`<p>These go to the Trash. Each one can be undone until the Trash is emptied.</p><div class="box">${items.map(i=>`<div><span>${esc(i.title)}${i.action==="empty_dir"?' <span class="t3">· contents</span>':""}</span><b class="num">${fmt(i.size_bytes)}</b></div>`).join("")}</div>
+    ${risky?`<div class="warn">${ic("alert")}<span>${risky} of these aren't marked Safe.</span></div>`:""}${running?`<div class="warn">${ic("alert")}<span>${running} belong to apps that are running. Quit those apps first.</span></div>`:""}`;
+  if(!await sheet({title:title||`Move ${items.length} items (${fmt(sum(items,i=>i.size_bytes))}) to the Trash?`,html,ok:"Move to Trash"})) return;
+  let ok=0,fail=0; for(const it of items){ try{ const r=await api("/api/item-action",{id:it.id}); r.ok?ok++:fail++; }catch(e){ fail++; } }
+  sel.clear(); toast(`Moved ${ok} item${ok===1?"":"s"} to the Trash${fail?` · ${fail} failed`:""}`,fail?"err":"ok"); loadState();
+}
+async function trashFiles(paths){
+  const m=new Map(fileAll().map(e=>[e.path,e])), items=paths.map(p=>m.get(p)).filter(e=>e&&e.can_trash);
+  if(!items.length) return;
+  const html=`<p>${items.length===1?"This moves":"These move"} to the Trash. You can undo it from Activity until the Trash is emptied.</p><div class="box">${items.slice(0,40).map(e=>`<div><span>${esc(e.name)}</span><b class="num">${fmt(e.size)}</b></div>`).join("")}${items.length>40?`<div><span class="t3">and ${items.length-40} more</span></div>`:""}</div>
+    ${items.some(e=>e.dir)?`<div class="warn">${ic("alert")}<span>Includes folders. Everything inside them goes too.</span></div>`:""}`;
+  if(!await sheet({title:items.length===1?`Move “${items[0].name}” to the Trash?`:`Move ${items.length} items (${fmt(sum(items,e=>e.size))}) to the Trash?`,html,ok:"Move to Trash"})) return;
+  try{ const r=await api("/api/files/trash",{paths:items.map(e=>e.path)}); items.forEach(e=>fsel.delete(e.path));
+    toast(r.ok?`Moved ${r.moved} item${r.moved===1?"":"s"} to the Trash`:`Couldn't move: ${(r.entry?.errors||[])[0]||"unknown error"}`,r.ok?"ok":"err"); }
+  catch(e){ toast(e.message,"err"); }
+  loadFiles(); loadState();
+}
+async function undo(id){ try{ const r=await api("/api/undo",{log_id:id}); toast(r.ok?`Restored ${r.restored} item(s)`:"Undo failed",r.ok?"ok":"err"); }catch(e){ toast(e.message,"err"); } loadState(); api("/api/files/rescan",{}).then(()=>setTimeout(loadFiles,1500)).catch(()=>{}); }
+async function purge(){ const d=S.disk;
+  if(!await sheet({title:"Delete permanently?",kind:"red",ok:"Delete",html:`<p>Deletes the ${d.session_trash_items} item(s) this dashboard moved to the Trash (${fmt(d.session_trash_bytes)}). Other things in your Trash stay.</p><div class="warn">${ic("alert")}<span>This can't be undone.</span></div>`})) return;
+  try{ const r=await api("/api/purge-session-trash",{}); toast(`Deleted ${r.deleted} item(s)`); }catch(e){ toast(e.message,"err"); } loadState(); }
+async function emptyTrash(){
+  if(!await sheet({title:"Empty the Trash?",kind:"red",ok:"Empty Trash",html:`<p>Finder permanently deletes everything in your Trash, including things you put there yourself.</p><div class="warn">${ic("alert")}<span>This can't be undone. macOS may ask to let this app control Finder.</span></div>`})) return;
+  try{ const r=await api("/api/command",{command_id:"empty-trash",title:"Empty Trash",confirm_permanent:true}); toast(r.ok?"Trash emptied":"Finder didn't empty the Trash",r.ok?"ok":"err"); }catch(e){ toast(e.message,"err"); } loadState(); }
+async function refresh(){ try{ await api("/api/refresh",{}); api("/api/files/rescan",{}).catch(()=>{}); toast("Measuring everything again…","info"); }catch(e){ toast(e.message,"err"); } loadState(); setTimeout(loadFiles,800); }
+async function killT(targets,sig,label){
+  if(!targets.length){ toast("Nothing left to quit","info"); return; }
+  const html=`<p>${sig==="KILL"?"Force Quit stops these immediately. Unsaved work is lost.":"Apps get a chance to save before they quit."}</p><div class="box">${targets.slice(0,12).map(t=>`<div><span>${esc(t.name)}</span><span class="t3 mono">pid ${t.pid}</span></div>`).join("")}${targets.length>12?`<div><span class="t3">and ${targets.length-12} more</span></div>`:""}</div>`;
+  if(!await sheet({title:`${sig==="KILL"?"Force quit":"Quit"} ${label}?`,html,ok:sig==="KILL"?"Force Quit":"Quit",kind:sig==="KILL"?"red":"blue"})) return;
+  try{ const r=await api("/api/kill",{targets:targets.map(t=>({pid:t.pid,name:t.name,signal:sig}))}); const bad=r.results.filter(x=>!x.ok);
+    toast(bad.length===r.results.length?`Couldn't quit: ${bad[0].error}`:`Quit ${r.results.length-bad.length} process${r.results.length-bad.length===1?"":"es"}`,bad.length===r.results.length?"err":"ok"); }catch(e){ toast(e.message,"err"); }
+  setTimeout(()=>{loadProcs(); if(route().name==="network") loadNetwork();},1200); loadState();
+}
+async function quitFlag(id,sig){ if(!P) await loadProcs(); const f=procFlags().find(x=>x.it.id===id); killT((f?.alive||[]).filter(p=>!p.protected).map(p=>({pid:p.pid,name:p.name})),sig,f?.it.title||"processes"); }
+
+/* ---------------- events */
+document.addEventListener("click",e=>{
+  const pv=e.target.closest("[data-preview]"); if(pv&&!e.target.closest("input")){ e.preventDefault(); return openPreview(pv.dataset.preview); }
+  const bi=e.target.closest("[data-binfo]"); if(bi) return brewInfo(bi.dataset.bk,bi.dataset.bn);
+  const th=e.target.closest("th[data-s]"); if(th){ const k=th.dataset.s; PF.dir=PF.sort===k?-PF.dir:(k==="name"?1:-1); PF.sort=k; return render(); }
+  const t=e.target.closest("button,input[type=checkbox]"); if(!t) return; const d=t.dataset;
+  if(t.id==="btnRefresh") return refresh();
+  if(t.id==="btnPurge") return purge();
+  if(t.id==="btnEmpty") return emptyTrash();
+  if(t.id==="capClear"){ sel.clear(); fsel.clear(); lastHtml=""; return render(); }
+  if(t.id==="capGo") return ["old","dups"].includes(route().name)?xTrashSel():route().name==="files"?trashFiles([...fsel]):bulk([...sel].map(id=>S.items.find(i=>i.id===id)).filter(Boolean));
+  if(d.act) return doItem(d.act);
+  if(d.undo) return undo(d.undo);
+  if(d.reveal) return api("/api/reveal",{id:d.reveal}).catch(err=>toast(err.message,"err"));
+  if(d.resize) return api("/api/resize",{id:d.resize}).then(r=>{toast(r.exists===false?"It no longer exists":`Measured: ${fmt(r.bytes)}`);loadState();}).catch(err=>toast(err.message,"err"));
+  if(d.set) return api("/api/open-settings",{pane:d.set}).then(()=>toast("Opened System Settings","info")).catch(err=>toast(err.message,"err"));
+  if(d.cleansafe) return bulk(files().filter(i=>i.safety==="safe"&&canSel(i)&&!i.nested_in&&!i.app_running),"Clean safe items?");
+  if(d.sel){ t.checked?sel.add(d.sel):sel.delete(d.sel); t.closest(".row")?.classList.toggle("sel",t.checked); lastHtml=""; return updateCapsule(); }
+  if(d.selsafe){ files().filter(i=>i.safety==="safe"&&canSel(i)&&visible(i)&&(route().arg==="all"||i.agent===route().arg)).forEach(i=>sel.add(i.id)); lastHtml=""; return render(); }
+  if(d.fsel){ t.checked?fsel.add(d.fsel):fsel.delete(d.fsel); t.closest(".frow,.shot")?.classList.toggle("sel",t.checked); lastHtml=""; return updateCapsule(); }
+  if(d.fselall){ areaItems(route().arg).filter(e=>!e.hidden&&fileMatches(e)&&e.can_trash).forEach(e=>fsel.add(e.path)); lastHtml=""; return render(); }
+  if(d.freveal) return api("/api/files/reveal",{path:d.freveal}).catch(err=>toast(err.message,"err"));
+  if(d.ftrash) return trashFiles([d.ftrash]);
+  if(d.fkind){ FF.kind=d.fkind; return render(); }
+  if(d.fage){ FF.age=FF.age===d.fage?"any":d.fage; return render(); }
+  if(d.fsort){ FF.sort=d.fsort; return render(); }
+  if(d.fview){ FF.view=d.fview; return render(); }
+  if(d.fnever){ FF.never=t.checked; return render(); }
+  if(d.fsens!=null){ FF.sens=false; if(location.hash.includes("q=sensitive")) history.replaceState(null,"",location.hash.replace(/[?&]q=sensitive/,"")); return render(); }
+  if(d.rescan) return api("/api/files/rescan",{}).then(()=>{ toast("Scanning files…","info"); setTimeout(loadFiles,600); });
+  if(d.xrescan) return xRescan(d.xrescan);
+  if(d.finddev) return api("/api/devices/find",{}).then(()=>{ toast("Looking for devices on your network…","info"); setTimeout(()=>loadX("devices"),600); }).catch(err=>toast(err.message,"err"));
+  if(d.xreveal) return api("/api/x/reveal",{path:d.xreveal}).catch(err=>toast(err.message,"err"));
+  if(d.xtrash) return xTrashOne(d.xtrash);
+  if(d.apptrash) return appTrash(d.apptrash);
+  if(d.drm) return dockerRm(d.drm,d.did||"",d.dname||"");
+  if(d.fan) return setFan(d.fan);
+  if(d.energy){ XF.energy=d.energy; return render(); }
+  if(d.appsort){ XF.appSort=d.appsort; return render(); }
+  if(d.oldsort){ XF.oldSort=d.oldsort; return render(); }
+  if(d.oldage){ XF.oldAge=d.oldage; return render(); }
+  if(d.oldsize){ XF.oldSize=d.oldsize; return render(); }
+  if(d.dupkeep) return dupKeep(d.dupkeep);
+  if(d.dupmore){ XF.dupN+=30; return render(); }
+  if(d.bup) return brewRun("upgrade",d.bk,d.bn);
+  if(d.brm) return brewUninstall(d.bk,d.bn);
+  if(d.bupall) return brewUpgradeAll();
+  if(d.bauto) return brewAutoremove();
+  if(d.brun) return brewRun(d.brun);
+  if(d.bstop) return api("/api/brew/stop",{}).then(()=>toast("Stopping…","info")).catch(err=>toast(err.message,"err"));
+  if(d.bclear){ XD.brewop={}; if(XD.brew) XD.brew.op={}; return render(); }
+  if(d.bshow){ BF.show=d.bshow; return render(); }
+  if(d.bsort){ BF.sort=d.bsort; return render(); }
+  if(d.copy) return navigator.clipboard.writeText(d.copy).then(()=>toast("Copied to the clipboard")).catch(()=>toast("Couldn't copy","err"));
+  if(d.openurl) return api("/api/open-url",{target:d.openurl}).catch(err=>toast(err.message,"err"));
+  if(d.saf){ F.safety=d.saf; return render(); }
+  if(d.f){ F[d.f]=t.checked; return render(); }
+  if(d.mine!=null){ PF.mine=d.mine==="1"; return render(); }
+  if(d.hide){ PF.hide=t.checked; return render(); }
+  if(d.quit) return quitFlag(d.quit,"TERM");
+  if(d.force) return quitFlag(d.force,"KILL");
+  if(d.kpid) return killT([{pid:+d.kpid,name:d.kname}],d.ksig||"TERM",d.kname);
+});
+$("q").addEventListener("input",e=>{ F.q=e.target.value.trim().toLowerCase(); const r=route(); if(F.q&&!["clean","processes","network","files","apps","dups","old","brew"].includes(r.name)) location.hash="#clean/all"; else render(); });
+function onRoute(){
+  const r=route();
+  if(r.name==="clean") F.safety=r.qs.get("s")||"all";
+  if(r.name==="files"){ const q=r.qs.get("age"); if(FF.area!==r.arg){ FF.area=r.arg; FF.kind="all"; FF.never=false; FF.sort="oldest"; FF.age="any"; fsel.clear(); } if(q) FF.age=q; FF.sens=r.qs.get("q")==="sensitive"; }
+  lastHtml=""; render(); $("scroll").scrollTop=0;
+  if(["processes","home"].includes(r.name)) loadProcs();
+  if(["system","home"].includes(r.name)) loadSystem();
+  if(r.name==="network"){ loadNetwork(); loadX("devices"); }
+  if(r.name==="files"||r.name==="home") loadFiles();
+  if(r.name==="system"){ loadX("energy"); loadX("fan"); }
+  if(JOBROUTE[r.name]) loadX(JOBROUTE[r.name]);
+  if(["old","dups"].includes(r.name)&&FF.area!==r.name){ FF.area=r.name; fsel.clear(); }
+}
+window.addEventListener("hashchange",onRoute);
+document.addEventListener("keydown",e=>{ const bi=document.activeElement?.closest?.("[data-binfo]"); if(bi&&(e.key==="Enter"||e.key===" ")&&!document.querySelector(".pv-back")){ e.preventDefault(); return brewInfo(bi.dataset.bk,bi.dataset.bn); } if((e.metaKey||e.ctrlKey)&&e.key==="f"){ e.preventDefault(); $("q").focus(); $("q").select(); } if(e.key==="Escape"&&document.activeElement===$("q")){ $("q").value=""; F.q=""; $("q").blur(); render(); } });
+
+/* ---------------- boot */
+$("brandMark").innerHTML=ic("sparkle");
+if(location.protocol==="file:"){ document.body.innerHTML='<div class="empty" style="padding-top:20vh"><b>This page needs its local server</b>Open http://127.0.0.1:8765</div>'; throw new Error("file"); }
+{ const r=route(); if(r.qs.get("s")) F.safety=r.qs.get("s"); if(r.name==="files"){ FF.area=r.arg; FF.age=r.qs.get("age")||"any"; } }
+loadState().then(()=>{ loadProcs(); loadSystem(); loadFiles(); loadX("updates"); loadX("homescan"); loadX("apps"); loadX("fan"); loadX("brew").then(()=>{ if(bop().running){ BW=true; brewPoll(); } });
+  const n=route().name; if(n==="network"){ loadNetwork(); loadX("devices"); } if(n==="system") loadX("energy"); if(n==="docker") loadX("docker"); });
+let tick=0;
+setInterval(()=>{ tick++; const n=route().name;
+  if(["system","home","network"].includes(n)&&tick%2===0) loadSystem();
+  else if(tick%10===0) loadSystem();
+  if(n==="network"&&tick%3===0) loadNetwork();
+  if(["processes","home","system"].includes(n)&&tick%5===0) loadProcs();
+  if(FL?.running&&tick%2===0) loadFiles();
+  const jr=JOBROUTE[n]; if(jr&&XD[jr]?.running&&tick%2===0) loadX(jr);
+  if(n==="docker"&&tick%15===0) loadX("docker");
+  if(n==="network"&&(tick%10===0||(XD.devices?.running&&tick%2===0))) loadX("devices");
+  if(n==="system"&&tick%5===0){ loadX("energy"); loadX("fan"); }
+  if(!jr&&tick%30===0&&(XD.homescan?.running||XD.apps?.running||XD.updates?.running)){ loadX("homescan"); loadX("apps"); loadX("updates"); }
+  if(S?.refresh?.running){ if(tick%2===0) loadState(); } else if(tick%20===0) loadState();
+},1000);
+</script>
+</body>
+</html>

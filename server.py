@@ -69,6 +69,7 @@ PERMANENT_COMMANDS = set(COMMANDS) - {"gradle-stop-daemons"}
 
 SETTINGS_PANES = {  # the only System Settings panes the page may open
     "fda": "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
+    "files": "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
     "timemachine": "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension",
     "firewall": "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall",
     "loginitems": "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
@@ -775,6 +776,21 @@ class Handler(BaseHTTPRequestHandler):
                 with open(os.path.join(BASE, "index.html"), "rb") as fh:
                     html = fh.read().replace(b"__TOKEN__", TOKEN.encode())
                 return self._send(200, html, "text/html; charset=utf-8")
+            if path.startswith("/fonts/"):
+                name = path[len("/fonts/"):]
+                fp = os.path.join(BASE, "fonts", name)
+                if not re.fullmatch(r"[A-Za-z0-9_-]+\.woff2", name) or not os.path.isfile(fp):
+                    return self._send(404, {"error": "not found"})
+                with open(fp, "rb") as fh:
+                    raw = fh.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "font/woff2")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "max-age=86400")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             if path == "/api/state":
                 return self._send(200, state_payload())
             if path == "/api/processes":
